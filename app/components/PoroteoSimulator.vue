@@ -987,7 +987,14 @@ const groupsSectionTitle = computed(() => {
 
 // --- Dashboard sidebar & Export CSV ---
 const sidebarOpen = ref(false);
-const csvModalOpen = ref(false);
+const shareModalOpen = ref(false);
+type ShareTab = "imagen" | "link" | "csv";
+const shareTab = ref<ShareTab>("imagen");
+const shareTabItems = [
+  { label: "Imagen", icon: "i-lucide-image", value: "imagen" },
+  { label: "Link", icon: "i-lucide-link", value: "link" },
+  { label: "CSV", icon: "i-lucide-file-spreadsheet", value: "csv" },
+];
 const copyingCsv = ref(false);
 
 const hasBanca = computed(() =>
@@ -1146,6 +1153,15 @@ async function copyCsvToClipboard() {
   }
 }
 
+function runShareAction(action: () => void | Promise<void>) {
+  shareModalOpen.value = false;
+  void action();
+}
+
+function openShareModal() {
+  shareModalOpen.value = true;
+}
+
 function closeSidebar() {
   sidebarOpen.value = false;
 }
@@ -1192,60 +1208,6 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
     active: verComo.value === "tabla",
     onSelect: () => {
       verComo.value = "tabla";
-      closeSidebar();
-    },
-  },
-  {
-    label: "Compartir / Exportar",
-    type: "label",
-  },
-  {
-    label: "Imagen",
-    icon: "i-lucide-image",
-    defaultOpen: true,
-    children: [
-      {
-        label: "Vista previa y diseño",
-        icon: "i-lucide-palette",
-        onSelect: () => {
-          openExportDesign();
-          closeSidebar();
-        },
-      },
-      {
-        label: copyingImage.value ? "Copiando..." : "Copiar imagen",
-        icon: "i-lucide-copy",
-        disabled: copyingImage.value || exporting.value,
-        onSelect: () => {
-          void copyImageToClipboard();
-          closeSidebar();
-        },
-      },
-      {
-        label: exporting.value ? "Descargando..." : "Descargar PNG",
-        icon: "i-lucide-download",
-        disabled: exporting.value || copyingImage.value,
-        onSelect: () => {
-          void exportPng();
-          closeSidebar();
-        },
-      },
-    ],
-  },
-  {
-    label: sharing.value ? "Copiando link..." : "Link",
-    icon: "i-lucide-link",
-    disabled: sharing.value,
-    onSelect: () => {
-      void copyShareUrl();
-      closeSidebar();
-    },
-  },
-  {
-    label: "CSV",
-    icon: "i-lucide-file-spreadsheet",
-    onSelect: () => {
-      csvModalOpen.value = true;
       closeSidebar();
     },
   },
@@ -1336,8 +1298,17 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
               placeholder="Título del poroteo..."
               icon="i-lucide-pencil"
               size="sm"
-              class="w-40 sm:w-64 md:w-72"
+              class="w-32 sm:w-56 md:w-64"
               aria-label="Título del poroteo"
+            />
+            <UButton
+              color="primary"
+              size="sm"
+              icon="i-lucide-share-2"
+              label="Compartir / Exportar"
+              :ui="{ label: 'max-sm:hidden' }"
+              aria-label="Compartir / Exportar"
+              @click="openShareModal"
             />
           </template>
         </UDashboardNavbar>
@@ -2032,146 +2003,204 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
     </UDashboardPanel>
 
     <UModal
-      v-model:open="csvModalOpen"
-      title="Exportar CSV"
-      description="Configurá qué datos incluir y descargá o copiá el archivo."
-      :ui="{ content: 'sm:max-w-xl' }"
+      v-model:open="shareModalOpen"
+      title="Compartir / Exportar"
+      description="Elegí cómo querés compartir o exportar el poroteo."
+      :ui="{ overlay: 'z-[80]', content: 'z-[80] sm:max-w-xl' }"
     >
       <template #body>
         <div class="space-y-4">
-          <div class="space-y-1.5">
-            <p class="text-xs font-medium text-muted">Tipo de exportación</p>
-            <div class="flex flex-wrap gap-1.5">
-              <UButton
-                v-for="item in csvModeItems"
-                :key="item.value"
-                size="xs"
-                color="neutral"
-                :variant="csvOptions.mode === item.value ? 'solid' : 'outline'"
-                :label="item.label"
-                @click="
-                  () => {
-                    csvOptions.mode = item.value;
-                  }
-                "
-              />
-            </div>
+          <UTabs
+            v-model="shareTab"
+            :items="shareTabItems"
+            :content="false"
+            variant="pill"
+            color="neutral"
+            size="sm"
+            class="w-full"
+          />
+
+          <div v-if="shareTab === 'imagen'" class="grid gap-1.5">
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-palette"
+              label="Vista previa y diseño"
+              block
+              class="justify-start"
+              @click="runShareAction(openExportDesign)"
+            />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-copy"
+              :label="copyingImage ? 'Copiando...' : 'Copiar imagen'"
+              :disabled="copyingImage || exporting"
+              block
+              class="justify-start"
+              @click="copyImageToClipboard"
+            />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-download"
+              :label="exporting ? 'Descargando...' : 'Descargar PNG'"
+              :disabled="exporting || copyingImage"
+              block
+              class="justify-start"
+              @click="exportPng"
+            />
           </div>
 
-          <template v-if="csvOptions.mode === 'members'">
-            <div class="space-y-1.5">
-              <p class="text-xs font-medium text-muted">Columnas</p>
-              <div class="flex flex-wrap gap-1.5">
-                <UButton
-                  v-for="col in csvColumnItems"
-                  :key="col.key"
-                  size="xs"
-                  color="neutral"
-                  :variant="
-                    csvOptions.columns.includes(col.key) ? 'solid' : 'outline'
-                  "
-                  :label="col.label"
-                  @click="toggleCsvColumn(col.key)"
-                />
-              </div>
-            </div>
+          <div v-else-if="shareTab === 'link'" class="space-y-2">
+            <p class="text-sm text-muted">
+              Copia un link que abre el poroteo con los votos actuales.
+            </p>
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-link"
+              :label="sharing ? 'Copiando link...' : 'Copiar link'"
+              :disabled="sharing"
+              block
+              class="justify-start"
+              @click="copyShareUrl"
+            />
+          </div>
 
-            <div class="space-y-1.5">
-              <p class="text-xs font-medium text-muted">Filtrar por voto</p>
-              <div class="flex flex-wrap gap-1.5">
-                <UButton
-                  v-for="action in POROTEO_ACTIONS"
-                  :key="action.tipo"
-                  size="xs"
-                  :color="
-                    csvOptions.votesFilter.includes(action.tipo)
-                      ? action.color
-                      : 'neutral'
-                  "
-                  :variant="
-                    csvOptions.votesFilter.includes(action.tipo)
-                      ? 'soft'
-                      : 'outline'
-                  "
-                  :label="action.label"
-                  @click="toggleCsvVoteFilter(action.tipo)"
-                />
+          <template v-else>
+            <div class="space-y-4">
+              <div class="space-y-1.5">
+                <p class="text-xs font-medium text-muted">
+                  Tipo de exportación
+                </p>
+                <div class="flex flex-wrap gap-1.5">
+                  <UButton
+                    v-for="item in csvModeItems"
+                    :key="item.value"
+                    size="xs"
+                    color="neutral"
+                    :variant="
+                      csvOptions.mode === item.value ? 'solid' : 'outline'
+                    "
+                    :label="item.label"
+                    @click="
+                      () => {
+                        csvOptions.mode = item.value;
+                      }
+                    "
+                  />
+                </div>
+              </div>
+
+              <template v-if="csvOptions.mode === 'members'">
+                <div class="space-y-1.5">
+                  <p class="text-xs font-medium text-muted">Columnas</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    <UButton
+                      v-for="col in csvColumnItems"
+                      :key="col.key"
+                      size="xs"
+                      color="neutral"
+                      :variant="
+                        csvOptions.columns.includes(col.key)
+                          ? 'solid'
+                          : 'outline'
+                      "
+                      :label="col.label"
+                      @click="toggleCsvColumn(col.key)"
+                    />
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <p class="text-xs font-medium text-muted">Filtrar por voto</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    <UButton
+                      v-for="action in POROTEO_ACTIONS"
+                      :key="action.tipo"
+                      size="xs"
+                      :color="
+                        csvOptions.votesFilter.includes(action.tipo)
+                          ? action.color
+                          : 'neutral'
+                      "
+                      :variant="
+                        csvOptions.votesFilter.includes(action.tipo)
+                          ? 'soft'
+                          : 'outline'
+                      "
+                      :label="action.label"
+                      @click="toggleCsvVoteFilter(action.tipo)"
+                    />
+                  </div>
+                </div>
+              </template>
+
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="space-y-1.5">
+                  <p class="text-xs font-medium text-muted">Separador</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    <UButton
+                      v-for="sep in csvDelimiterItems"
+                      :key="sep.value"
+                      size="xs"
+                      color="neutral"
+                      :variant="
+                        csvOptions.delimiter === sep.value ? 'solid' : 'outline'
+                      "
+                      :label="sep.label"
+                      @click="
+                        () => {
+                          csvOptions.delimiter = sep.value;
+                        }
+                      "
+                    />
+                  </div>
+                </div>
+
+                <div class="flex flex-col justify-center gap-2 pt-1">
+                  <USwitch
+                    v-model="csvOptions.includeHeader"
+                    size="sm"
+                    label="Incluir encabezados"
+                  />
+                  <USwitch
+                    v-model="csvOptions.includeBom"
+                    size="sm"
+                    label="UTF-8 BOM (compatible con Excel)"
+                  />
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-medium text-muted">
+                    Vista previa ({{ csvPreview.rowCount }}
+                    {{ csvPreview.rowCount === 1 ? "fila" : "filas" }})
+                  </p>
+                  <UButton
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    label="Restablecer"
+                    @click="resetCsvOptions"
+                  />
+                </div>
+                <pre
+                  class="max-h-36 overflow-x-auto rounded-lg bg-elevated/60 p-2.5 font-mono text-xs leading-relaxed text-toned ring-1 ring-default"
+                  >{{
+                    csvPreview.previewLines.join("\n") ||
+                    "Sin filas con los filtros seleccionados."
+                  }}</pre>
               </div>
             </div>
           </template>
-
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="space-y-1.5">
-              <p class="text-xs font-medium text-muted">Separador</p>
-              <div class="flex flex-wrap gap-1.5">
-                <UButton
-                  v-for="sep in csvDelimiterItems"
-                  :key="sep.value"
-                  size="xs"
-                  color="neutral"
-                  :variant="
-                    csvOptions.delimiter === sep.value ? 'solid' : 'outline'
-                  "
-                  :label="sep.label"
-                  @click="
-                    () => {
-                      csvOptions.delimiter = sep.value;
-                    }
-                  "
-                />
-              </div>
-            </div>
-
-            <div class="flex flex-col justify-center gap-2 pt-1">
-              <USwitch
-                v-model="csvOptions.includeHeader"
-                size="sm"
-                label="Incluir encabezados"
-              />
-              <USwitch
-                v-model="csvOptions.includeBom"
-                size="sm"
-                label="UTF-8 BOM (compatible con Excel)"
-              />
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-medium text-muted">
-                Vista previa ({{ csvPreview.rowCount }}
-                {{ csvPreview.rowCount === 1 ? "fila" : "filas" }})
-              </p>
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                label="Restablecer"
-                @click="resetCsvOptions"
-              />
-            </div>
-            <pre
-              class="max-h-36 overflow-x-auto rounded-lg bg-elevated/60 p-2.5 font-mono text-xs leading-relaxed text-toned ring-1 ring-default"
-              >{{
-                csvPreview.previewLines.join("\n") ||
-                "Sin filas con los filtros seleccionados."
-              }}</pre>
-          </div>
         </div>
       </template>
 
-      <template #footer>
+      <template v-if="shareTab === 'csv'" #footer>
         <div class="flex w-full items-center justify-end gap-2">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            label="Cerrar"
-            @click="
-              () => {
-                csvModalOpen = false;
-              }
-            "
-          />
           <UButton
             color="primary"
             variant="outline"

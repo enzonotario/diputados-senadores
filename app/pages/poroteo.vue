@@ -7,6 +7,7 @@ import { buildPoroteoSeo } from "@/lib/og-poroteo";
 import { isDiputadoActivo, isSenadorActivo } from "@/lib/utils";
 
 const route = useRoute();
+definePageMeta({ layout: "poroteo" });
 const { isDiputados, chamberId } = useChamber();
 const { localFetch } = useLocalApi();
 
@@ -73,23 +74,12 @@ useChamberSeo(() =>
 </script>
 
 <template>
-  <div class="page-container flex flex-col gap-6">
-    <div class="space-y-2">
-      <h1 class="text-3xl font-bold tracking-tight">Poroteo</h1>
-      <p class="text-muted max-w-2xl">
-        Armá un escenario de votación con los
-        {{ membersLabel.toLowerCase() }} vigentes: asigná votos por
-        {{ groupField }} o provincia, y exportá una imagen para compartir.
-      </p>
-    </div>
-
-    <PoroteoSimulator
-      :members="members"
-      :group-field="groupField"
-      :members-label="membersLabel"
-      :member-base-path="memberBasePath"
-      :pending="pending"
-      :storage-key="storageKey"
-    />
-  </div>
+  <PoroteoSimulator
+    :members="members"
+    :group-field="groupField"
+    :members-label="membersLabel"
+    :member-base-path="memberBasePath"
+    :pending="pending"
+    :storage-key="storageKey"
+  />
 </template>

@@ -63,7 +63,7 @@ const copyingImage = ref(false);
 const sharing = ref(false);
 const toast = useToast();
 
-const verPor = useLocalStorage<"grupo" | "provincia">(
+const verPor = useLocalStorage<"grupo" | "provincia" | "hemiciclo">(
   "poroteo-ver-por",
   "grupo",
   {
@@ -875,6 +875,33 @@ function closeSidebar() {
   sidebarOpen.value = false;
 }
 
+function verComoNavItems(): NavigationMenuItem[] {
+  return [
+    {
+      label: "Ver como",
+      type: "label",
+    },
+    {
+      label: "Grid",
+      icon: "i-lucide-layout-grid",
+      active: verComo.value === "grid",
+      onSelect: () => {
+        verComo.value = "grid";
+        closeSidebar();
+      },
+    },
+    {
+      label: "Tabla",
+      icon: "i-lucide-table",
+      active: verComo.value === "tabla",
+      onSelect: () => {
+        verComo.value = "tabla";
+        closeSidebar();
+      },
+    },
+  ];
+}
+
 const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
   {
     label: "Ver por",
@@ -899,27 +926,16 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
     },
   },
   {
-    label: "Ver como",
-    type: "label",
-  },
-  {
-    label: "Grid",
-    icon: "i-lucide-layout-grid",
-    active: verComo.value === "grid",
+    label: "Hemiciclo",
+    icon: "i-lucide-chart-pie",
+    active: verPor.value === "hemiciclo",
     onSelect: () => {
-      verComo.value = "grid";
+      verPor.value = "hemiciclo";
       closeSidebar();
     },
   },
-  {
-    label: "Tabla",
-    icon: "i-lucide-table",
-    active: verComo.value === "tabla",
-    onSelect: () => {
-      verComo.value = "tabla";
-      closeSidebar();
-    },
-  },
+  // "Ver como" no aplica al hemiciclo.
+  ...(verPor.value === "hemiciclo" ? [] : verComoNavItems()),
 ]);
 </script>
 
@@ -1026,11 +1042,36 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
       <template #body>
         <div class="flex flex-col gap-5">
           <p class="text-sm text-muted">
-            Clic en un asiento del hemiciclo para ciclar el voto, o usá la vista
-            {{ verComo === "tabla" ? "tabla" : "grid" }} para asignar en bloque.
+            <template v-if="verPor === 'hemiciclo'">
+              Clic en un asiento del hemiciclo para ciclar el voto.
+            </template>
+            <template v-else>
+              Clic en un asiento del hemiciclo para ciclar el voto, o usá la
+              vista {{ verComo === "tabla" ? "tabla" : "grid" }} para asignar en
+              bloque.
+            </template>
           </p>
 
           <AppDataSkeleton v-if="pending" variant="list" />
+
+          <div v-else-if="verPor === 'hemiciclo'" class="space-y-3">
+            <h2 class="text-lg font-semibold">Hemiciclo</h2>
+            <UCard :ui="{ body: 'p-3 sm:p-6' }">
+              <HemicicloChart
+                :members="hemicicloMembers"
+                :group-colors="groupColors"
+                group-by="tipoVoto"
+                :seat-group-by="groupField"
+                :group-order="[...POROTEO_VOTO_ORDER]"
+                :group-label="groupLabel"
+                :member-base-path="memberBasePath"
+                seat-layout="auto"
+                editable
+                :clickable="false"
+                @select="onSeatSelect"
+              />
+            </UCard>
+          </div>
 
           <template v-else>
             <div class="space-y-3">

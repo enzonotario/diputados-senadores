@@ -80,6 +80,7 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-home",
       label: "Inicio",
       suffix: "Página",
+      description: `Resumen y hemiciclo de ${chamber.value.membersLabel}`,
       icon: "i-lucide-house",
       to: "/",
     },
@@ -87,13 +88,23 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-actas",
       label: "Votaciones",
       suffix: "Página",
+      description: "Actas y votaciones nominales",
       icon: "i-lucide-file-text",
       to: "/actas",
+    },
+    {
+      id: "page-poroteo",
+      label: "Poroteo",
+      suffix: "Página",
+      description: "Simulador de votación y conteo de votos",
+      icon: "i-lucide-pie-chart",
+      to: "/poroteo",
     },
     {
       id: "page-members",
       label: chamber.value.membersLabel,
       suffix: "Página",
+      description: `Listado de ${chamber.value.membersLabel.toLowerCase()}`,
       icon: "i-lucide-users",
       to: chamber.value.membersPath,
     },
@@ -101,6 +112,7 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-groups",
       label: chamber.value.groupsLabel,
       suffix: "Página",
+      description: `Listado por ${chamber.value.groupsLabel.toLowerCase()}`,
       icon: "i-lucide-shapes",
       to: chamber.value.groupsPath,
     },
@@ -111,6 +123,7 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-viajes",
       label: "Viajes",
       suffix: "Página",
+      description: "Viajes nacionales e internacionales de senadores",
       icon: "i-lucide-plane",
       to: "/senadores/viajes",
     });
@@ -118,13 +131,24 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-dietas",
       label: "Dietas",
       suffix: "Página",
+      description: "Donación, renuncia al aumento y aportes partidarios",
       icon: "i-lucide-wallet",
       to: "/senadores/dietas",
+    });
+    items.push({
+      id: "page-gasto",
+      label: "Gasto",
+      suffix: "Página",
+      description:
+        "Gasto estimado por escala salarial (bloques, despachos y dietas)",
+      icon: "i-lucide-banknote",
+      to: "/senadores/gasto",
     });
     items.push({
       id: "page-comisiones",
       label: "Comisiones",
       suffix: "Página",
+      description: "Comisiones del Senado e integrantes",
       icon: "i-lucide-users-round",
       to: "/senadores/comisiones",
     });
@@ -133,6 +157,7 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-viajes",
       label: "Viajes",
       suffix: "Página",
+      description: "Viajes nacionales de diputados (HCDN)",
       icon: "i-lucide-plane",
       to: "/diputados/viajes",
     });
@@ -140,6 +165,7 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-misiones",
       label: "Misiones oficiales",
       suffix: "Página",
+      description: "Misiones oficiales al exterior (HCDN)",
       icon: "i-lucide-globe",
       to: "/diputados/misiones",
     });
@@ -147,6 +173,7 @@ const pageItems = computed<SearchItem[]>(() => {
       id: "page-comisiones",
       label: "Comisiones",
       suffix: "Página",
+      description: "Comisiones de Diputados e integrantes",
       icon: "i-lucide-users-round",
       to: "/diputados/comisiones",
     });

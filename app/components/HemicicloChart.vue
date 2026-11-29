@@ -49,6 +49,8 @@ const props = withDefaults(
     showLegend?: boolean;
     /** Fotos en los asientos (caro en home: ~257 requests). Default true. */
     showPhotos?: boolean;
+    /** Cubre la foto con el color del grupo (semitransparente). */
+    tintPhotos?: boolean;
     /** Tooltip al hover de bancas. Apagar en miniaturas (p. ej. dock del Poroteo). */
     showTooltip?: boolean;
     /** Apellido debajo de cada banca (truncate). */
@@ -82,6 +84,7 @@ const props = withDefaults(
     clickable: true,
     showLegend: true,
     showPhotos: true,
+    tintPhotos: false,
     showTooltip: true,
     showSeatApellidos: false,
     showSeatNombres: false,
@@ -1069,6 +1072,15 @@ const seatLabelFontSize = computed(() => Math.max(7, DOT_R.value * 0.42));
             :width="DOT_R * 2"
             :height="DOT_R * 2"
             preserveAspectRatio="xMidYMid slice"
+            pointer-events="none"
+          />
+          <circle
+            v-if="!p.vacant && showPhotos && tintPhotos && p.member.foto"
+            :cx="p.x"
+            :cy="p.y"
+            :r="DOT_R"
+            :fill="colorFor(p.member)"
+            fill-opacity="0.45"
             pointer-events="none"
           />
           <circle

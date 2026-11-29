@@ -1145,6 +1145,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
                 seat-layout="auto"
                 editable
                 :clickable="false"
+                :tint-photos="exportDesign.showVoteTint"
                 @select="onSeatSelect"
               />
             </UCard>

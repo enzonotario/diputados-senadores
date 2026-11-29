@@ -91,6 +91,13 @@ function onColorInput(e: Event) {
         @update:model-value="(v: boolean) => patch('showPhotos', v)"
       />
       <USwitch
+        :model-value="design.showVoteTint"
+        size="sm"
+        label="Tinte de voto sobre fotos"
+        :disabled="!design.showPhotos"
+        @update:model-value="(v: boolean) => patch('showVoteTint', v)"
+      />
+      <USwitch
         :model-value="design.showSeatApellidos"
         size="sm"
         label="Apellidos"

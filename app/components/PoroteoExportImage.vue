@@ -77,6 +77,7 @@ function blurTarget(e: Event) {
       :editable="interactive"
       :clickable="false"
       :show-photos="design.showPhotos"
+      :tint-photos="design.showVoteTint"
       :show-seat-apellidos="design.showSeatApellidos"
       :show-seat-nombres="design.showSeatApellidos && design.showSeatNombres"
       transparent-floor

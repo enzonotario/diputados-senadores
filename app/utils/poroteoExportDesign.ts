@@ -4,6 +4,8 @@ import type { PoroteoVoto } from "./poroteo";
 export interface PoroteoExportDesign {
   backgroundColor: string;
   showPhotos: boolean;
+  /** Cubre la foto con el color del voto (semitransparente). */
+  showVoteTint: boolean;
   showTitle: boolean;
   showCounters: boolean;
   showFooter: boolean;
@@ -14,6 +16,7 @@ export interface PoroteoExportDesign {
 export const EXPORT_DESIGN_DEFAULTS: PoroteoExportDesign = {
   backgroundColor: "#0a0a0a",
   showPhotos: true,
+  showVoteTint: true,
   showTitle: true,
   showCounters: true,
   showFooter: true,

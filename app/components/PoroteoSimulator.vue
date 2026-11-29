@@ -1,4 +1,4 @@
-body: [ 'max-lg:!overflow-visible lg:min-h-0', excelFill ? 'p-0 sm:p-0
+body: [ 'max-lg:!overflow-visible lg:min-h-0', fillPanel ? 'p-0 sm:p-0
 lg:overflow-hidden' : 'p-4 sm:p-6 pb-36 sm:pb-40 lg:overflow-y-auto', ],
 <script setup lang="ts">
 import { useRouteQuery } from "@vueuse/router";
@@ -906,7 +906,10 @@ async function copyCsvToClipboard() {
 }
 
 /** Excel ocupa todo el panel con scroll interno (sin scroll de página en desktop). */
-const excelFill = computed(() => verComo.value === "excel");
+/** Excel y Tabla ocupan todo el panel con scroll interno. */
+const fillPanel = computed(
+  () => verComo.value === "excel" || verComo.value === "tabla",
+);
 
 // Espacio que tapa la barra fija de abajo (dock + hemiciclo mini que sobresale).
 const { height: winHeight } = useWindowSize();
@@ -1090,10 +1093,8 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
       :ui="{
         root: 'max-lg:!min-h-0 max-lg:h-auto lg:h-full lg:min-h-0',
         body: [
-          'max-lg:!overflow-visible lg:min-h-0 p-0!',
-          excelFill
-            ? 'pb-36 sm:pb-40 lg:overflow-hidden lg:pb-24'
-            : 'pb-36 sm:pb-40 lg:overflow-y-auto',
+          'max-lg:!overflow-visible lg:min-h-0',
+          fillPanel ? 'p-0! sm:p-0! lg:overflow-hidden' : 'lg:overflow-y-auto',
         ],
       }"
     >
@@ -1158,8 +1159,8 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
       <template #body>
         <div
           class="flex flex-col gap-5"
-          :class="excelFill ? 'lg:h-full lg:min-h-0' : ''"
-          :style="excelFill ? { paddingBottom: `${dockReserve}px` } : undefined"
+          :class="fillPanel ? 'lg:h-full lg:min-h-0' : ''"
+          :style="{ paddingBottom: `${dockReserve}px` }"
         >
           <AppDataSkeleton v-if="pending" variant="list" />
 
@@ -1202,6 +1203,89 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
                 <AppDataSkeleton variant="list" />
               </template>
             </ClientOnly>
+          </div>
+
+          <div
+            v-else-if="verComo === 'tabla'"
+            ref="excelWrapRef"
+            class="h-[calc(100dvh-14rem)] lg:h-auto lg:min-h-0 lg:flex-1"
+            :style="
+              excelMobileHeight
+                ? { height: `${excelMobileHeight}px` }
+                : undefined
+            "
+          >
+            <UTable
+              v-model:sorting="sorting"
+              v-model:column-pinning="columnPinning"
+              :data="tableRows"
+              :columns="tableColumns"
+              :get-row-id="(row) => row.id"
+              sticky
+              :ui="{
+                root: 'h-full',
+                base: 'w-full min-w-[48rem]',
+                thead: 'bg-default',
+              }"
+              empty="No hay legisladores vigentes."
+            >
+              <template #foto-cell="{ row }">
+                <span
+                  class="inline-flex size-9 overflow-hidden rounded-full ring-2"
+                  :style="{
+                    boxShadow: `0 0 0 2px ${groupColors[row.original.voto]}`,
+                  }"
+                >
+                  <img
+                    v-if="row.original.foto"
+                    :src="row.original.foto"
+                    :alt="row.original.nombreCompleto || ''"
+                    class="size-full object-cover"
+                    loading="lazy"
+                  />
+                  <span
+                    v-else
+                    class="flex size-full items-center justify-center bg-elevated text-xs font-bold"
+                  >
+                    {{
+                      (
+                        row.original.apellido ||
+                        row.original.nombreCompleto ||
+                        "?"
+                      ).slice(0, 2)
+                    }}
+                  </span>
+                </span>
+              </template>
+              <template #nombreCompleto-cell="{ row }">
+                <NuxtLink
+                  :to="`${memberBasePath}/${row.original.id}`"
+                  class="font-medium hover:underline"
+                  @click.stop
+                >
+                  {{ row.original.nombreCompleto }}
+                </NuxtLink>
+              </template>
+              <template #grupo-cell="{ row }">
+                <span class="text-sm">{{ row.original.grupo }}</span>
+              </template>
+              <template #provincia-cell="{ row }">
+                <span class="text-sm">{{ row.original.provincia || "—" }}</span>
+              </template>
+              <template #voto-cell="{ row }">
+                <USelect
+                  :model-value="row.original.voto"
+                  :items="votoSelectItems"
+                  size="sm"
+                  :color="votoSelectColor(row.original.voto)"
+                  class="w-40"
+                  @update:model-value="
+                    (v: string) =>
+                      assignMember(row.original.id, v as PoroteoVoto)
+                  "
+                />
+              </template>
+            </UTable>
           </div>
 
           <template v-else>
@@ -1366,79 +1450,6 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
                   </div>
                 </UCard>
               </div>
-
-              <DataTableCard v-else :show-periodo-badge="false">
-                <UTable
-                  v-model:sorting="sorting"
-                  v-model:column-pinning="columnPinning"
-                  :data="tableRows"
-                  :columns="tableColumns"
-                  :get-row-id="(row) => row.id"
-                  :ui="{
-                    base: 'w-full min-w-[48rem]',
-                  }"
-                  empty="No hay legisladores vigentes."
-                >
-                  <template #foto-cell="{ row }">
-                    <span
-                      class="inline-flex size-9 overflow-hidden rounded-full ring-2"
-                      :style="{
-                        boxShadow: `0 0 0 2px ${groupColors[row.original.voto]}`,
-                      }"
-                    >
-                      <img
-                        v-if="row.original.foto"
-                        :src="row.original.foto"
-                        :alt="row.original.nombreCompleto || ''"
-                        class="size-full object-cover"
-                        loading="lazy"
-                      />
-                      <span
-                        v-else
-                        class="flex size-full items-center justify-center bg-elevated text-xs font-bold"
-                      >
-                        {{
-                          (
-                            row.original.apellido ||
-                            row.original.nombreCompleto ||
-                            "?"
-                          ).slice(0, 2)
-                        }}
-                      </span>
-                    </span>
-                  </template>
-                  <template #nombreCompleto-cell="{ row }">
-                    <NuxtLink
-                      :to="`${memberBasePath}/${row.original.id}`"
-                      class="font-medium hover:underline"
-                      @click.stop
-                    >
-                      {{ row.original.nombreCompleto }}
-                    </NuxtLink>
-                  </template>
-                  <template #grupo-cell="{ row }">
-                    <span class="text-sm">{{ row.original.grupo }}</span>
-                  </template>
-                  <template #provincia-cell="{ row }">
-                    <span class="text-sm">{{
-                      row.original.provincia || "—"
-                    }}</span>
-                  </template>
-                  <template #voto-cell="{ row }">
-                    <USelect
-                      :model-value="row.original.voto"
-                      :items="votoSelectItems"
-                      size="sm"
-                      :color="votoSelectColor(row.original.voto)"
-                      class="w-40"
-                      @update:model-value="
-                        (v: string) =>
-                          assignMember(row.original.id, v as PoroteoVoto)
-                      "
-                    />
-                  </template>
-                </UTable>
-              </DataTableCard>
             </div>
           </template>
 

@@ -207,14 +207,20 @@ function fotoCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
   );
 }
 
-const checkStyle = {
-  width: "16px",
-  height: "16px",
-  cursor: "pointer",
-  accentColor: "var(--ui-primary, #2563eb)",
-};
-
-function selCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
+/**
+ * Casilla "falsa" (div): sin estado nativo que se desincronice cuando la grilla
+ * recicla filas al ordenar/filtrar. El estado vive solo en `selected`.
+ */
+function checkBox(
+  h: (...args: any[]) => unknown,
+  state: "on" | "off" | "mixed",
+  label: string,
+  handlers: {
+    onClick: (e: MouseEvent) => void;
+    onMouseDown?: (e: MouseEvent) => void;
+  },
+) {
+  const active = state !== "off";
   return h(
     "div",
     {
@@ -225,11 +231,45 @@ function selCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
         height: "100%",
       },
     },
-    h("input", {
-      type: "checkbox",
-      checked: model.seleccionado,
-      "aria-label": `Seleccionar ${model.nombre}`,
-      style: checkStyle,
+    h(
+      "div",
+      {
+        role: "checkbox",
+        "aria-checked": state === "mixed" ? "mixed" : String(state === "on"),
+        "aria-label": label,
+        title: label,
+        style: {
+          width: "16px",
+          height: "16px",
+          boxSizing: "border-box",
+          borderRadius: "4px",
+          border: active
+            ? "1px solid var(--ui-primary, #2563eb)"
+            : "1.5px solid #6b7280",
+          background: active ? "var(--ui-primary, #2563eb)" : "transparent",
+          color: "#ffffff",
+          fontSize: "12px",
+          fontWeight: "700",
+          lineHeight: "1",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "pointer",
+          userSelect: "none",
+        },
+        ...handlers,
+      },
+      state === "on" ? "✓" : state === "mixed" ? "–" : "",
+    ),
+  );
+}
+
+function selCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
+  return checkBox(
+    h,
+    model.seleccionado ? "on" : "off",
+    `Seleccionar ${model.nombre}`,
+    {
       onClick: (e: MouseEvent) => {
         e.stopPropagation();
         void toggleRow(model.id, e.shiftKey);
@@ -239,33 +279,21 @@ function selCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
         // Evita que Shift + clic seleccione texto del grid.
         if (e.shiftKey) e.preventDefault();
       },
-    }),
+    },
   );
 }
 
 function selHeader(h: (...args: any[]) => unknown) {
-  return h(
-    "div",
+  return checkBox(
+    h,
+    headerChecked.value ? "on" : selectedCount.value > 0 ? "mixed" : "off",
+    "Seleccionar todas las filas visibles",
     {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        height: "100%",
-      },
-    },
-    h("input", {
-      type: "checkbox",
-      checked: headerChecked.value,
-      indeterminate: selectedCount.value > 0 && !headerChecked.value,
-      "aria-label": "Seleccionar todas las filas visibles",
-      title: "Seleccionar todas las filas visibles",
-      style: checkStyle,
-      onClick: (e: Event) => {
+      onClick: (e: MouseEvent) => {
         e.stopPropagation();
         void toggleAllVisible();
       },
-    }),
+    },
   );
 }
 

@@ -335,9 +335,7 @@ const tableRows = computed<PoroteoTableRow[]>(() =>
   props.members.map((m) => ({
     ...m,
     grupo:
-      verPor.value === "provincia"
-        ? m.provincia?.trim() || "—"
-        : (props.groupField === "bloque" ? m.bloque : m.partido)?.trim() || "—",
+      (props.groupField === "bloque" ? m.bloque : m.partido)?.trim() || "—",
     voto: voteOf(votes.value, m.id),
   })),
 );
@@ -376,33 +374,22 @@ const tableColumns = computed(() => {
     },
   ];
 
-  if (verPor.value === "grupo") {
-    cols.push({
+  cols.push(
+    {
       id: "grupo",
       accessorKey: "grupo",
       header: sortableHeader(verPorGroupLabel.value),
       size: 200,
-      meta: {
-        class: {
-          th: "min-w-36",
-          td: "min-w-36",
-        },
-      },
-    });
-  } else {
-    cols.push({
+      meta: { class: { th: "min-w-36", td: "min-w-36" } },
+    },
+    {
       id: "provincia",
       accessorKey: "provincia",
       header: sortableHeader("Provincia"),
       size: 140,
-      meta: {
-        class: {
-          th: "min-w-28",
-          td: "min-w-28",
-        },
-      },
-    });
-  }
+      meta: { class: { th: "min-w-28", td: "min-w-28" } },
+    },
+  );
 
   cols.push({
     id: "voto",
@@ -962,7 +949,7 @@ function verComoNavItems(): NavigationMenuItem[] {
       type: "label",
     },
     {
-      label: "Grid",
+      label: "Grilla",
       icon: "i-lucide-layout-grid",
       active: verComo.value === "grid",
       onSelect: () => {
@@ -1000,31 +987,12 @@ function verComoNavItems(): NavigationMenuItem[] {
   ];
 }
 
-const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
-  {
-    label: "Ver por",
-    type: "label",
-  },
-  {
-    label: verPorGroupLabel.value,
-    icon: "i-lucide-shapes",
-    active: verPor.value === "grupo",
-    onSelect: () => {
-      verPor.value = "grupo";
-      closeSidebar();
-    },
-  },
-  {
-    label: "Provincia",
-    icon: "i-lucide-map-pin",
-    active: verPor.value === "provincia",
-    onSelect: () => {
-      verPor.value = "provincia";
-      closeSidebar();
-    },
-  },
-  ...verComoNavItems(),
+const verPorTabItems = computed(() => [
+  { label: verPorGroupLabel.value, icon: "i-lucide-shapes", value: "grupo" },
+  { label: "Provincia", icon: "i-lucide-map-pin", value: "provincia" },
 ]);
+
+const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
 </script>
 
 <template>
@@ -1291,10 +1259,22 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
           <template v-else>
             <div class="space-y-3">
               <div
-                v-if="verComo === 'grid' && groups.length"
-                class="flex flex-wrap items-center justify-end gap-2"
+                v-if="verComo === 'grid'"
+                class="flex flex-wrap items-center justify-between gap-2"
               >
-                <div class="flex flex-wrap items-center gap-1">
+                <UTabs
+                  v-model="verPor"
+                  :items="verPorTabItems"
+                  :content="false"
+                  variant="pill"
+                  color="neutral"
+                  size="xs"
+                  aria-label="Agrupar por"
+                />
+                <div
+                  v-if="groups.length"
+                  class="flex flex-wrap items-center gap-1"
+                >
                   <UButton
                     color="neutral"
                     variant="ghost"

@@ -38,18 +38,9 @@ const SEAT: Record<string, { fill: string; text: string }> = {
   indeciso: { fill: "#fbbf24", text: "#3a2a00" },
   ausente: { fill: "#6b7280", text: "#ffffff" },
 };
-const PANEL_STROKE = "#2d3f9a";
 const GREEN = "#5ee08a";
 const RED = "#f2685f";
 const CREAM = "#f5e6a3";
-
-// --- Paneles ---
-const panels = [
-  { x: 8, y: 8, w: 488, h: 270 },
-  { x: 504, y: 8, w: 488, h: 270 },
-  { x: 8, y: 286, w: 488, h: 266 },
-  { x: 504, y: 286, w: 488, h: 266 },
-] as const;
 
 // --- Bancas: 4 arcos concéntricos (10, 16, 22, 24) numerados 1..72 ---
 const ARCS = [
@@ -240,19 +231,6 @@ const logo = CHAMBERS.senadores.logoSrcDark2x || CHAMBERS.senadores.logoSrcDark;
     aria-label="Tablero de votación del Senado"
   >
     <rect :width="W" :height="H" rx="10" fill="#000" />
-    <rect
-      v-for="(p, i) in panels"
-      :key="`panel-${i}`"
-      :x="p.x"
-      :y="p.y"
-      :width="p.w"
-      :height="p.h"
-      rx="3"
-      fill="#050608"
-      :stroke="PANEL_STROKE"
-      stroke-width="2"
-    />
-
     <!-- Logo + fecha -->
     <image
       :href="logo"

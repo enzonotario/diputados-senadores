@@ -8,7 +8,7 @@ import { POROTEO_DEFAULT_TITLE } from "@/utils/poroteo";
 
 /**
  * Tablero de Diputados (réplica de la pantalla del recinto): encabezado con
- * logo, título, resultado y contadores; debajo el hemiciclo con las bancas
+ * logo, título (+ "Poroteo"), resultado y contadores; debajo el hemiciclo con las bancas
  * oficiales HCDN (`banca` → coordenadas). Todo en un SVG de viewBox fijo.
  */
 const props = defineProps<{
@@ -225,12 +225,13 @@ function blurTarget(e: Event) {
       <text
         x="170"
         y="112"
-        font-size="12"
-        font-weight="600"
+        font-size="13"
+        font-weight="700"
+        letter-spacing="1.5"
         fill="#c3ced9"
         dominant-baseline="central"
       >
-        MÁS DE LA MITAD DE VOTOS EMITIDOS
+        POROTEO
       </text>
     </g>
 

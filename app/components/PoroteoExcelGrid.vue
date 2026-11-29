@@ -82,11 +82,32 @@ watch(
   },
 );
 
-function toggleRow(id: string) {
+/** Última fila tildada/destildada (ancla para Shift + clic). */
+let anchorId: string | null = null;
+
+async function toggleRow(id: string, shift = false) {
+  const on = !selected.value.has(id);
   const next = new Set(selected.value);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
+  if (shift && anchorId && anchorId !== id) {
+    // Rango entre ancla y fila actual, en el orden visible (filtros/orden del grid).
+    const ids = await visibleIds();
+    const a = ids.indexOf(anchorId);
+    const b = ids.indexOf(id);
+    if (a !== -1 && b !== -1) {
+      const [from, to] = a < b ? [a, b] : [b, a];
+      for (const rid of ids.slice(from, to + 1)) {
+        if (on) next.add(rid);
+        else next.delete(rid);
+      }
+      selected.value = next;
+      anchorId = id;
+      return;
+    }
+  }
+  if (on) next.add(id);
+  else next.delete(id);
   selected.value = next;
+  anchorId = id;
 }
 
 /** Ids de las filas visibles (respeta filtros del grid). */
@@ -110,6 +131,7 @@ async function toggleAllVisible() {
 
 function clearSelection() {
   selected.value = new Set();
+  anchorId = null;
 }
 
 function assignSelected(tipo: PoroteoVoto) {
@@ -208,11 +230,15 @@ function selCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
       checked: model.seleccionado,
       "aria-label": `Seleccionar ${model.nombre}`,
       style: checkStyle,
-      onClick: (e: Event) => {
+      onClick: (e: MouseEvent) => {
         e.stopPropagation();
-        toggleRow(model.id);
+        void toggleRow(model.id, e.shiftKey);
       },
-      onMouseDown: (e: Event) => e.stopPropagation(),
+      onMouseDown: (e: MouseEvent) => {
+        e.stopPropagation();
+        // Evita que Shift + clic seleccione texto del grid.
+        if (e.shiftKey) e.preventDefault();
+      },
     }),
   );
 }

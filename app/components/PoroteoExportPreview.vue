@@ -221,10 +221,8 @@ defineExpose({
         @pointercancel="zoomApi.endDrag"
         @click.capture="zoomApi.onClickCapture"
       >
-        <div
-          :style="zoomApi.transformStyle.value"
-          class="will-change-transform"
-        >
+        <!-- Sin will-change/translate3d: el navegador re-rasteriza al hacer zoom (nítido). -->
+        <div :style="zoomApi.transformStyle.value">
           <PoroteoExportImage
             ref="imageRef"
             v-model:title="title"

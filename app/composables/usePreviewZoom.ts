@@ -30,7 +30,7 @@ export function usePreviewZoom(
     if (!options.enabled.value) return {};
     if (zoom.value === 1 && panX.value === 0 && panY.value === 0) return {};
     return {
-      transform: `translate3d(${panX.value}px, ${panY.value}px, 0) scale(${zoom.value})`,
+      transform: `translate(${panX.value}px, ${panY.value}px) scale(${zoom.value})`,
       transformOrigin: "0 0",
     };
   });

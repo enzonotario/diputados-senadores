@@ -135,6 +135,7 @@ const columns = computed<ColumnRegular[]>(() => {
       size: 52,
       readonly: true,
       sortable: false,
+      filter: false,
       pin: "colPinStart",
       cellTemplate: fotoCell,
     } as unknown as ColumnRegular,

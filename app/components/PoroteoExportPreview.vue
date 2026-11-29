@@ -25,6 +25,10 @@ const props = withDefaults(
     copying?: boolean;
     /** Controles de diseño con scroll interno acotado. */
     panelMaxHeightClass?: string;
+    /** Muestra el botón agrandar/reducir (solo dock). */
+    expandable?: boolean;
+    /** Alto máximo (px) de todo el bloque cuando está agrandado. */
+    fitHeight?: number;
   }>(),
   {
     interactive: true,
@@ -32,12 +36,15 @@ const props = withDefaults(
     exporting: false,
     copying: false,
     panelMaxHeightClass: "max-h-[min(70vh,32rem)]",
+    expandable: false,
+    fitHeight: 0,
   },
 );
 
 const design = defineModel<PoroteoExportDesign>("design", { required: true });
 const title = defineModel<string>("title", { default: "" });
 const designOpen = defineModel<boolean>("designOpen", { default: false });
+const expanded = defineModel<boolean>("expanded", { default: false });
 
 const emit = defineEmits<{
   select: [member: { id: string }];
@@ -51,6 +58,66 @@ const emit = defineEmits<{
 
 const imageRef = ref<{ root: HTMLElement | null } | null>(null);
 const viewportRef = ref<HTMLElement | null>(null);
+const toolbarRef = ref<HTMLElement | null>(null);
+
+// Modo agrandado: la imagen se ajusta (ancho) para entrar completa en el alto.
+const fitActive = computed(
+  () => props.interactive && expanded.value && props.fitHeight > 0,
+);
+const fitWidth = ref<number | null>(null);
+const fitAvailH = ref<number | null>(null);
+
+function resetFit() {
+  fitWidth.value = null;
+  fitAvailH.value = null;
+}
+
+/**
+ * Ajusta el ancho para que la imagen entre en el alto disponible.
+ * El alto no es proporcional al ancho (contadores/título/pie son fijos):
+ * h(w) ≈ a + b·w; se estima con 2 mediciones y se itera.
+ */
+async function refit() {
+  if (!fitActive.value) {
+    resetFit();
+    return;
+  }
+  const points: Array<[number, number]> = [];
+  for (let i = 0; i < 5; i++) {
+    await nextTick();
+    const vp = viewportRef.value;
+    const root = imageRef.value?.root;
+    if (!vp || !root || !root.offsetWidth || !fitActive.value) return;
+    const availH = props.fitHeight - (toolbarRef.value?.offsetHeight ?? 40) - 8;
+    const row = vp.parentElement;
+    const aside = row?.querySelector("aside");
+    const availW =
+      (row?.clientWidth ?? vp.clientWidth) -
+      (aside ? aside.clientWidth + 8 : 0);
+    if (availH <= 0 || availW <= 0) return;
+    fitAvailH.value = availH;
+
+    const w = root.offsetWidth;
+    const h = root.offsetHeight;
+    points.push([w, h]);
+    let next = (w * availH) / h;
+    if (points.length >= 2) {
+      const [w1, h1] = points[points.length - 2]!;
+      const slope = (h - h1) / (w - w1 || 1);
+      if (Math.abs(w - w1) >= 1 && slope > 0.05) {
+        next = (availH - (h - slope * w)) / slope;
+      }
+    }
+    next = Math.max(240, Math.min(availW, next));
+    if (Math.abs(next - w) < 1.5) break;
+    fitWidth.value = Math.floor(next);
+  }
+  zoomApi.reclamp();
+}
+
+function toggleExpanded() {
+  expanded.value = !expanded.value;
+}
 const enabled = computed(() => props.interactive);
 
 const zoomApi = usePreviewZoom(viewportRef, {
@@ -70,6 +137,21 @@ watch(
 watch(designOpen, () => {
   nextTick(() => zoomApi.reclamp());
 });
+
+watch(
+  [
+    fitActive,
+    () => props.fitHeight,
+    designOpen,
+    () => design.value.showTitle,
+    () => design.value.showCounters,
+    () => design.value.showFooter,
+    () => design.value.showSeatApellidos,
+    () => design.value.showSeatNombres,
+  ],
+  refit,
+  { flush: "post" },
+);
 
 function toggleDesign() {
   designOpen.value = !designOpen.value;
@@ -109,6 +191,7 @@ defineExpose({
   <div>
     <div
       v-show="interactive"
+      ref="toolbarRef"
       data-export-ignore
       class="mb-2 flex items-center justify-between gap-2 rounded-lg bg-default/95 px-2 py-1.5 shadow-sm ring-1 ring-default"
     >
@@ -176,6 +259,18 @@ defineExpose({
           @click="toggleDesign"
         />
         <UButton
+          v-if="expandable"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          :icon="expanded ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+          :aria-label="
+            expanded ? 'Reducir vista previa' : 'Agrandar vista previa'
+          "
+          :title="expanded ? 'Reducir' : 'Agrandar'"
+          @click="toggleExpanded"
+        />
+        <UButton
           v-if="closable"
           color="neutral"
           variant="ghost"
@@ -187,12 +282,16 @@ defineExpose({
       </div>
     </div>
 
-    <div class="flex flex-col gap-2 sm:flex-row-reverse sm:items-stretch">
+    <div
+      class="flex flex-col gap-2 sm:flex-row-reverse sm:items-stretch"
+      :class="fitActive ? 'sm:justify-center' : ''"
+    >
       <aside
         v-if="designOpen && interactive"
         data-export-ignore
         class="w-full shrink-0 overflow-y-auto rounded-xl bg-default p-3 shadow-xl ring-1 ring-default sm:w-64"
-        :class="panelMaxHeightClass"
+        :class="fitAvailH ? '' : panelMaxHeightClass"
+        :style="fitAvailH ? { maxHeight: `${fitAvailH}px` } : undefined"
       >
         <PoroteoExportDesignPanel
           v-model:design="design"
@@ -203,8 +302,9 @@ defineExpose({
 
       <div
         ref="viewportRef"
-        class="min-w-0 flex-1"
+        class="min-w-0"
         :class="[
+          fitWidth ? 'flex-none' : 'flex-1',
           zoomed
             ? 'overflow-hidden rounded-2xl shadow-2xl select-none touch-none'
             : '',
@@ -214,6 +314,7 @@ defineExpose({
               : 'cursor-grab'
             : '',
         ]"
+        :style="fitWidth ? { width: `${fitWidth}px` } : undefined"
         @wheel="zoomApi.onWheel"
         @pointerdown="zoomApi.onPointerDown"
         @pointermove="zoomApi.onPointerMove"

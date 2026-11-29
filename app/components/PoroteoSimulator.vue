@@ -100,6 +100,7 @@ watch(
 const dockExpanded = ref(false);
 const dockPinned = ref(false);
 const designPanelOpen = ref(false);
+const dockBig = ref(false);
 
 const dockPreviewRef = ref<{
   root: HTMLElement | null;
@@ -925,6 +926,13 @@ const excelMobileHeight = computed(() => {
   );
 });
 
+/** Alto disponible (px) sobre la barra inferior para el popup agrandado. */
+const dockFitHeight = computed(() =>
+  Number.isFinite(winHeight.value)
+    ? Math.max(0, Math.floor(winHeight.value - dockReserve.value - 28))
+    : 0,
+);
+
 const sheetModalOpen = ref(false);
 const sheetModalTab = ref<"importar" | "copiar">("importar");
 
@@ -1528,9 +1536,11 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
                         dockPopupVisible
                           ? [
                               'absolute bottom-[calc(100%+0.75rem)] left-1/2 -translate-x-1/2',
-                              designPanelOpen
-                                ? 'w-[min(96vw,52rem)]'
-                                : 'w-[min(92vw,40rem)]',
+                              dockBig
+                                ? 'w-[96vw]'
+                                : designPanelOpen
+                                  ? 'w-[min(96vw,52rem)]'
+                                  : 'w-[min(92vw,40rem)]',
                               dockExpanded
                                 ? 'poroteo-dock-enter'
                                 : 'poroteo-dock-leave pointer-events-none',
@@ -1549,6 +1559,9 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
                         v-model:design="exportDesign"
                         v-model:title="title"
                         v-model:design-open="designPanelOpen"
+                        v-model:expanded="dockBig"
+                        expandable
+                        :fit-height="dockFitHeight"
                         :members="hemicicloMembers"
                         :group-colors="groupColors"
                         :counts="counts"

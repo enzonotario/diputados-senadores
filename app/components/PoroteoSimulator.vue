@@ -895,6 +895,11 @@ async function copyCsvToClipboard() {
   }
 }
 
+/** Excel ocupa todo el panel con scroll interno (sin scroll de página en desktop). */
+const excelFill = computed(
+  () => verComo.value === "excel" && verPor.value !== "hemiciclo",
+);
+
 const sheetModalOpen = ref(false);
 const sheetModalTab = ref<"importar" | "copiar">("importar");
 
@@ -1050,7 +1055,12 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
       class="max-lg:h-auto max-lg:min-h-0 lg:h-full lg:min-h-0"
       :ui="{
         root: 'max-lg:!min-h-0 max-lg:h-auto lg:h-full lg:min-h-0',
-        body: 'max-lg:!overflow-visible lg:overflow-y-auto lg:min-h-0 p-4 sm:p-6 pb-36 sm:pb-40',
+        body: [
+          'max-lg:!overflow-visible lg:min-h-0 p-4 sm:p-6',
+          excelFill
+            ? 'pb-36 sm:pb-40 lg:overflow-hidden lg:pb-24'
+            : 'pb-36 sm:pb-40 lg:overflow-y-auto',
+        ],
       }"
     >
       <template #header>
@@ -1112,7 +1122,10 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
       </template>
 
       <template #body>
-        <div class="flex flex-col gap-5">
+        <div
+          class="flex flex-col gap-5"
+          :class="excelFill ? 'lg:h-full lg:min-h-0' : ''"
+        >
           <AppDataSkeleton v-if="pending" variant="list" />
 
           <div v-else-if="verPor === 'hemiciclo'">
@@ -1133,7 +1146,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
             </UCard>
           </div>
 
-          <div v-else-if="verComo === 'excel'">
+          <div v-else-if="verComo === 'excel'" class="lg:min-h-0 lg:flex-1">
             <ClientOnly>
               <LazyPoroteoExcelGrid
                 :members="members"

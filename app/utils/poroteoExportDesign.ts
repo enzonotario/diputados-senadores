@@ -34,7 +34,7 @@ export const EXPORT_DESIGN_DEFAULTS: PoroteoExportDesign = {
 
 /** Cámaras con réplica del tablero real. */
 export function chamberHasBoard(chamber: string) {
-  return chamber === "senadores";
+  return chamber === "senadores" || chamber === "diputados";
 }
 
 /** Diseño por defecto: tablero real si la cámara lo tiene. */

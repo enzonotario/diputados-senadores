@@ -39,11 +39,15 @@ const { chamberId } = useChamber();
 const useBoard = computed(
   () => props.design.layout === "tablero" && chamberHasBoard(chamberId.value),
 );
-/** El tablero tiene fondo fijo (negro), ignora el color elegido. */
+/** El tablero tiene fondo fijo (el de la pantalla real), ignora el color elegido. */
 const styles = computed(() =>
   buildPoroteoExportStyles(
     useBoard.value
-      ? { ...props.design, backgroundColor: "#000000" }
+      ? {
+          ...props.design,
+          backgroundColor:
+            chamberId.value === "diputados" ? "#2a3b4c" : "#000000",
+        }
       : props.design,
   ),
 );
@@ -61,7 +65,20 @@ function blurTarget(e: Event) {
 <template>
   <div ref="root" class="shadow-2xl" :style="rootStyle">
     <PoroteoExportBoardSenado
-      v-if="useBoard"
+      v-if="useBoard && chamberId === 'senadores'"
+      v-model:title="title"
+      :design="design"
+      :members="members"
+      :counts="counts"
+      :group-field="groupField"
+      :interactive="interactive"
+      :capturing="capturing"
+      @select="(m) => emit('select', m)"
+      @title-focus="emit('title-focus')"
+    />
+
+    <PoroteoExportBoardDiputados
+      v-else-if="useBoard"
       v-model:title="title"
       :design="design"
       :members="members"

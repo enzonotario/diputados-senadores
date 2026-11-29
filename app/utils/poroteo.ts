@@ -92,3 +92,42 @@ export function normalizeIncomingVote(tipo?: string | null): PoroteoVoto {
   if (isPoroteoVoto(n)) return n;
   return "indeciso";
 }
+
+const VOTO_ALIASES: Record<string, PoroteoVoto> = {
+  afirmativo: "afirmativo",
+  afirmativos: "afirmativo",
+  "a favor": "afirmativo",
+  favor: "afirmativo",
+  si: "afirmativo",
+  yes: "afirmativo",
+  negativo: "negativo",
+  negativos: "negativo",
+  "en contra": "negativo",
+  contra: "negativo",
+  no: "negativo",
+  indeciso: "indeciso",
+  indecisos: "indeciso",
+  indec: "indeciso",
+  abstencion: "abstencion",
+  abstenciones: "abstencion",
+  abst: "abstencion",
+  abstiene: "abstencion",
+  ausente: "ausente",
+  ausentes: "ausente",
+  aus: "ausente",
+};
+
+/**
+ * Interpreta texto de una celda (editor, pegado desde Excel/Sheets, autofill)
+ * como voto. Vacío = indeciso. Devuelve `null` si no se reconoce.
+ */
+export function parsePoroteoVoto(raw: unknown): PoroteoVoto | null {
+  const text = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/g, " ");
+  if (!text) return "indeciso";
+  return VOTO_ALIASES[text] ?? null;
+}

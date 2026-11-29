@@ -70,9 +70,13 @@ const verPor = useLocalStorage<"grupo" | "provincia" | "hemiciclo">(
     initOnMounted: true,
   },
 );
-const verComo = useLocalStorage<"grid" | "tabla">("poroteo-ver-como", "grid", {
-  initOnMounted: true,
-});
+const verComo = useLocalStorage<"grid" | "tabla" | "excel">(
+  "poroteo-ver-como",
+  "grid",
+  {
+    initOnMounted: true,
+  },
+);
 
 const exportDesign = useLocalStorage<PoroteoExportDesign>(
   "poroteo-export-design",
@@ -428,6 +432,12 @@ function assignGroup(group: PoroteoGroup, tipo: PoroteoVoto) {
     group.members.map((m) => m.id),
     tipo,
   );
+}
+
+function onExcelAssign(changes: Array<{ id: string; tipo: PoroteoVoto }>) {
+  const next = { ...votes.value };
+  for (const c of changes) next[c.id] = c.tipo;
+  votes.value = next;
 }
 
 function assignMember(id: string, tipo: PoroteoVoto) {
@@ -925,6 +935,15 @@ function verComoNavItems(): NavigationMenuItem[] {
         closeSidebar();
       },
     },
+    {
+      label: "Excel",
+      icon: "i-lucide-sheet",
+      active: verComo.value === "excel",
+      onSelect: () => {
+        verComo.value = "excel";
+        closeSidebar();
+      },
+    },
   ];
 }
 
@@ -1075,6 +1094,11 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
             <template v-if="verPor === 'hemiciclo'">
               Clic en un asiento del hemiciclo para ciclar el voto.
             </template>
+            <template v-else-if="verComo === 'excel'">
+              Editá la columna Voto como en Excel: seleccioná un rango, pegá
+              desde una planilla (A favor, En contra, Indecisos, Abstención,
+              Ausentes) o arrastrá para rellenar.
+            </template>
             <template v-else>
               Clic en un asiento del hemiciclo para ciclar el voto, o usá la
               vista {{ verComo === "tabla" ? "tabla" : "grid" }} para asignar en
@@ -1101,6 +1125,21 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
                 @select="onSeatSelect"
               />
             </UCard>
+          </div>
+
+          <div v-else-if="verComo === 'excel'" class="space-y-3">
+            <h2 class="text-lg font-semibold">{{ membersLabel }}</h2>
+            <ClientOnly>
+              <LazyPoroteoExcelGrid
+                :members="members"
+                :votes="votes"
+                :group-field="groupField"
+                @assign="onExcelAssign"
+              />
+              <template #fallback>
+                <AppDataSkeleton variant="list" />
+              </template>
+            </ClientOnly>
           </div>
 
           <template v-else>

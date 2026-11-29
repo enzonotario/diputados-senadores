@@ -985,6 +985,10 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
         footer: 'lg:border-t lg:border-default',
       }"
     >
+      <template #header>
+        <PoroteoChamberSwitcher />
+      </template>
+
       <template #default>
         <ClientOnly>
           <UNavigationMenu

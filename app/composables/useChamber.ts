@@ -107,10 +107,10 @@ export function useChamber() {
   });
 
   /** URL absoluta al home de una cámara (útil desde congreso). */
-  function chamberHomeUrl(to: ChamberId) {
+  function chamberHomeUrl(to: ChamberId, path = "/") {
     return buildSiteAbsoluteUrl(to, {
       ...currentLocation(),
-      path: "/",
+      path,
     });
   }
 

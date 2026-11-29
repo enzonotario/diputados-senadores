@@ -63,14 +63,14 @@ const copyingImage = ref(false);
 const sharing = ref(false);
 const toast = useToast();
 
-const verPor = useLocalStorage<"grupo" | "provincia" | "hemiciclo">(
+const verPor = useLocalStorage<"grupo" | "provincia">(
   "poroteo-ver-por",
   "grupo",
   {
     initOnMounted: true,
   },
 );
-const verComo = useLocalStorage<"grid" | "tabla" | "excel">(
+const verComo = useLocalStorage<"grid" | "tabla" | "excel" | "hemiciclo">(
   "poroteo-ver-como",
   "grid",
   {
@@ -470,6 +470,14 @@ function collapseAllGroups() {
 
 watch(verPor, () => {
   expandedGroups.value = {};
+});
+
+// Migración: "Hemiciclo" pasó de "Ver por" a "Ver como".
+onMounted(() => {
+  if ((verPor.value as string) === "hemiciclo") {
+    verPor.value = "grupo";
+    verComo.value = "hemiciclo";
+  }
 });
 
 function expandDock() {
@@ -896,9 +904,7 @@ async function copyCsvToClipboard() {
 }
 
 /** Excel ocupa todo el panel con scroll interno (sin scroll de página en desktop). */
-const excelFill = computed(
-  () => verComo.value === "excel" && verPor.value !== "hemiciclo",
-);
+const excelFill = computed(() => verComo.value === "excel");
 
 const sheetModalOpen = ref(false);
 const sheetModalTab = ref<"importar" | "copiar">("importar");
@@ -950,6 +956,15 @@ function verComoNavItems(): NavigationMenuItem[] {
         closeSidebar();
       },
     },
+    {
+      label: "Hemiciclo",
+      icon: "i-lucide-chart-pie",
+      active: verComo.value === "hemiciclo",
+      onSelect: () => {
+        verComo.value = "hemiciclo";
+        closeSidebar();
+      },
+    },
   ];
 }
 
@@ -976,17 +991,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
       closeSidebar();
     },
   },
-  {
-    label: "Hemiciclo",
-    icon: "i-lucide-chart-pie",
-    active: verPor.value === "hemiciclo",
-    onSelect: () => {
-      verPor.value = "hemiciclo";
-      closeSidebar();
-    },
-  },
-  // "Ver como" no aplica al hemiciclo.
-  ...(verPor.value === "hemiciclo" ? [] : verComoNavItems()),
+  ...verComoNavItems(),
 ]);
 </script>
 
@@ -1086,7 +1091,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
               class="w-32 sm:w-56 md:w-64"
               aria-label="Título del poroteo"
             />
-            <template v-if="verComo === 'excel' && verPor !== 'hemiciclo'">
+            <template v-if="verComo === 'excel'">
               <UButton
                 color="neutral"
                 variant="outline"
@@ -1128,7 +1133,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
         >
           <AppDataSkeleton v-if="pending" variant="list" />
 
-          <div v-else-if="verPor === 'hemiciclo'">
+          <div v-else-if="verComo === 'hemiciclo'">
             <UCard :ui="{ body: 'p-3 sm:p-6' }">
               <HemicicloChart
                 :members="hemicicloMembers"

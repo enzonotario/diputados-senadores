@@ -184,3 +184,10 @@ function onBeforeRangeEdit(e: CustomEvent<BeforeRangeSaveDataDetails>) {
     />
   </div>
 </template>
+
+<style>
+/* RevoGrid trae min-height: 300px: si el contenedor es más bajo se desborda. */
+.poroteo-excel revo-grid {
+  min-height: 0;
+}
+</style>

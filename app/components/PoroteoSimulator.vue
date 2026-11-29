@@ -1793,7 +1793,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-xs font-medium text-muted">
-                    Vista previa ({{ csvPreview.rowCount }}
+                    Contenido ({{ csvPreview.rowCount }}
                     {{ csvPreview.rowCount === 1 ? "fila" : "filas" }})
                   </p>
                   <UButton
@@ -1805,9 +1805,9 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
                   />
                 </div>
                 <pre
-                  class="max-h-36 overflow-x-auto rounded-lg bg-elevated/60 p-2.5 font-mono text-xs leading-relaxed text-toned ring-1 ring-default"
+                  class="max-h-64 overflow-auto rounded-lg bg-elevated/60 p-2.5 font-mono text-xs leading-relaxed text-toned ring-1 ring-default"
                   >{{
-                    csvPreview.previewLines.join("\n") ||
+                    csvPreview.content.replace(/^\uFEFF/, "") ||
                     "Sin filas con los filtros seleccionados."
                   }}</pre>
               </div>

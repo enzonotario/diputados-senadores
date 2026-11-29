@@ -57,7 +57,6 @@ function formatCsvRow(
 export interface PoroteoCsvResult {
   content: string;
   rowCount: number;
-  previewLines: string[];
 }
 
 export function buildPoroteoCsv(
@@ -124,7 +123,6 @@ export function buildPoroteoCsv(
     return {
       content: options.includeBom ? `\uFEFF${body}` : body,
       rowCount,
-      previewLines: lines.slice(0, 6),
     };
   }
 
@@ -185,6 +183,5 @@ export function buildPoroteoCsv(
   return {
     content: options.includeBom ? `\uFEFF${body}` : body,
     rowCount: entries.length,
-    previewLines: lines.slice(0, 6),
   };
 }

@@ -1080,6 +1080,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
       <template #header>
         <UDashboardNavbar
           title="Poroteo"
+          :toggle="false"
           :ui="{
             root: 'bg-default/80 backdrop-blur-md',
             title: 'text-base sm:text-lg font-bold tracking-tight',

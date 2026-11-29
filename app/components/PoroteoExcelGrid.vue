@@ -42,6 +42,9 @@ type Row = {
   foto: string;
   fotoUrl: string;
   iniciales: string;
+  /** Columna de selección (vacía: no se copia). */
+  sel: string;
+  seleccionado: boolean;
 };
 
 const colorMode = useColorMode();
@@ -65,6 +68,61 @@ const groupLabel = computed(() =>
   props.groupField === "bloque" ? "Bloque" : "Partido",
 );
 
+/** Filas tildadas para cambiar el voto en bloque. */
+const selected = ref<Set<string>>(new Set());
+const gridRef = ref<{ $el?: HTMLElement } | null>(null);
+
+// Si cambian los miembros (otra cámara/filtro externo), descartamos ids ajenos.
+watch(
+  () => props.members,
+  (list) => {
+    const ids = new Set(list.map((m) => m.id));
+    const next = new Set([...selected.value].filter((id) => ids.has(id)));
+    if (next.size !== selected.value.size) selected.value = next;
+  },
+);
+
+function toggleRow(id: string) {
+  const next = new Set(selected.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  selected.value = next;
+}
+
+/** Ids de las filas visibles (respeta filtros del grid). */
+async function visibleIds(): Promise<string[]> {
+  const el = gridRef.value?.$el as
+    (HTMLElement & { getVisibleSource?: () => Promise<Row[]> }) | undefined;
+  const rows = await el?.getVisibleSource?.();
+  return rows?.length ? rows.map((r) => r.id) : props.members.map((m) => m.id);
+}
+
+async function toggleAllVisible() {
+  const ids = await visibleIds();
+  const allOn = ids.length > 0 && ids.every((id) => selected.value.has(id));
+  const next = new Set(selected.value);
+  for (const id of ids) {
+    if (allOn) next.delete(id);
+    else next.add(id);
+  }
+  selected.value = next;
+}
+
+function clearSelection() {
+  selected.value = new Set();
+}
+
+function assignSelected(tipo: PoroteoVoto) {
+  const changes = [...selected.value].map((id) => ({ id, tipo }));
+  if (changes.length) emit("assign", changes);
+}
+
+const selectedCount = computed(() => selected.value.size);
+const headerChecked = computed(
+  () =>
+    props.members.length > 0 && selected.value.size === props.members.length,
+);
+
 const source = computed<Row[]>(() =>
   props.members.map((m) => {
     const tipo = voteOf(props.votes, m.id);
@@ -80,6 +138,8 @@ const source = computed<Row[]>(() =>
       foto: "",
       fotoUrl: m.foto || "",
       iniciales: (m.apellido || m.nombreCompleto || "?").slice(0, 2),
+      sel: "",
+      seleccionado: selected.value.has(m.id),
     };
   }),
 );
@@ -125,10 +185,79 @@ function fotoCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
   );
 }
 
+const checkStyle = {
+  width: "16px",
+  height: "16px",
+  cursor: "pointer",
+  accentColor: "var(--ui-primary, #2563eb)",
+};
+
+function selCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
+  return h(
+    "div",
+    {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "100%",
+      },
+    },
+    h("input", {
+      type: "checkbox",
+      checked: model.seleccionado,
+      "aria-label": `Seleccionar ${model.nombre}`,
+      style: checkStyle,
+      onClick: (e: Event) => {
+        e.stopPropagation();
+        toggleRow(model.id);
+      },
+      onMouseDown: (e: Event) => e.stopPropagation(),
+    }),
+  );
+}
+
+function selHeader(h: (...args: any[]) => unknown) {
+  return h(
+    "div",
+    {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "100%",
+      },
+    },
+    h("input", {
+      type: "checkbox",
+      checked: headerChecked.value,
+      indeterminate: selectedCount.value > 0 && !headerChecked.value,
+      "aria-label": "Seleccionar todas las filas visibles",
+      title: "Seleccionar todas las filas visibles",
+      style: checkStyle,
+      onClick: (e: Event) => {
+        e.stopPropagation();
+        void toggleAllVisible();
+      },
+    }),
+  );
+}
+
 const columnTypes = { select: new SelectTypePlugin() };
 
 const columns = computed<ColumnRegular[]>(() => {
   const cols: ColumnRegular[] = [
+    {
+      prop: "sel",
+      name: "",
+      size: 44,
+      readonly: true,
+      sortable: false,
+      filter: false,
+      pin: "colPinStart",
+      cellTemplate: selCell,
+      columnTemplate: selHeader,
+    } as unknown as ColumnRegular,
     {
       prop: "foto",
       name: "",
@@ -222,9 +351,41 @@ function onBeforeRangeEdit(e: CustomEvent<BeforeRangeSaveDataDetails>) {
 </script>
 
 <template>
-  <div class="poroteo-excel h-full min-h-0 w-full">
+  <div class="poroteo-excel flex h-full min-h-0 w-full flex-col">
+    <div
+      v-if="selectedCount > 0"
+      class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-default bg-elevated/60 px-2 py-1.5"
+    >
+      <span class="mr-1 text-xs font-medium tabular-nums">
+        {{ selectedCount }}
+        {{ selectedCount === 1 ? "seleccionado" : "seleccionados" }}
+      </span>
+      <UButton
+        v-for="a in POROTEO_ACTIONS"
+        :key="a.tipo"
+        size="xs"
+        variant="solid"
+        :label="a.label"
+        class="text-white"
+        :style="{
+          backgroundColor: colors[a.tipo],
+          color: a.tipo === 'indeciso' ? '#111827' : '#ffffff',
+        }"
+        @click="assignSelected(a.tipo)"
+      />
+      <UButton
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-x"
+        label="Quitar selección"
+        class="ml-auto"
+        @click="clearSelection"
+      />
+    </div>
     <Grid
-      class="size-full"
+      ref="gridRef"
+      class="min-h-0 w-full flex-1"
       :source="source"
       :columns="columns"
       :column-types="columnTypes"

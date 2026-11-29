@@ -731,13 +731,6 @@ function groupLabel(key: string) {
   return poroteoLegendLabel(key as PoroteoVoto);
 }
 
-const groupsSectionTitle = computed(() => {
-  if (verComo.value === "tabla") return props.membersLabel;
-  return verPor.value === "provincia"
-    ? "Por provincia"
-    : `Por ${props.groupField}`;
-});
-
 // --- Dashboard sidebar & Export CSV ---
 const sidebarOpen = ref(false);
 const shareModalOpen = ref(false);
@@ -1233,14 +1226,6 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
 
       <template #body>
         <div class="flex flex-col gap-5">
-          <p
-            v-if="verPor !== 'hemiciclo' && verComo !== 'excel'"
-            class="text-sm text-muted"
-          >
-            Clic en un asiento del hemiciclo para ciclar el voto, o usá la vista
-            {{ verComo === "tabla" ? "tabla" : "grid" }} para asignar en bloque.
-          </p>
-
           <AppDataSkeleton v-if="pending" variant="list" />
 
           <div v-else-if="verPor === 'hemiciclo'">
@@ -1277,14 +1262,11 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
 
           <template v-else>
             <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">
-                  {{ groupsSectionTitle }}
-                </h2>
-                <div
-                  v-if="verComo === 'grid' && groups.length"
-                  class="flex flex-wrap items-center gap-1"
-                >
+              <div
+                v-if="verComo === 'grid' && groups.length"
+                class="flex flex-wrap items-center justify-end gap-2"
+              >
+                <div class="flex flex-wrap items-center gap-1">
                   <UButton
                     color="neutral"
                     variant="ghost"

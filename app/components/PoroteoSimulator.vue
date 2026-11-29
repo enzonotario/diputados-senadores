@@ -510,6 +510,31 @@ function closeDock() {
   designPanelOpen.value = false;
 }
 
+// Animación del popup: entra de abajo hacia arriba y sale de arriba hacia abajo.
+// Se mantiene visible (posicionado) mientras corre la animación de salida.
+const DOCK_LEAVE_MS = 180;
+const dockLeaving = ref(false);
+const dockPopupVisible = computed(
+  () => dockExpanded.value || dockLeaving.value,
+);
+let dockLeaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(dockExpanded, (open) => {
+  if (dockLeaveTimer) {
+    clearTimeout(dockLeaveTimer);
+    dockLeaveTimer = null;
+  }
+  if (open) {
+    dockLeaving.value = false;
+    return;
+  }
+  dockLeaving.value = true;
+  dockLeaveTimer = setTimeout(() => {
+    dockLeaving.value = false;
+    dockLeaveTimer = null;
+  }, DOCK_LEAVE_MS);
+});
+
 function onDockKeydown(e: KeyboardEvent) {
   if (!dockExpanded.value) return;
   if (e.key === "Escape") closeDock();
@@ -522,6 +547,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   cancelDockCollapse();
+  if (dockLeaveTimer) clearTimeout(dockLeaveTimer);
   if (!import.meta.client) return;
   window.removeEventListener("keydown", onDockKeydown);
 });
@@ -1404,12 +1430,17 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
                 offscreen para que Copiar/Descargar capturen el mismo nodo.
               -->
                     <div
-                      class="transition duration-200 ease-out"
                       :class="
-                        dockExpanded
-                          ? designPanelOpen
-                            ? 'absolute bottom-[calc(100%+0.75rem)] left-1/2 w-[min(96vw,52rem)] -translate-x-1/2'
-                            : 'absolute bottom-[calc(100%+0.75rem)] left-1/2 w-[min(92vw,40rem)] -translate-x-1/2'
+                        dockPopupVisible
+                          ? [
+                              'absolute bottom-[calc(100%+0.75rem)] left-1/2 -translate-x-1/2',
+                              designPanelOpen
+                                ? 'w-[min(96vw,52rem)]'
+                                : 'w-[min(92vw,40rem)]',
+                              dockExpanded
+                                ? 'poroteo-dock-enter'
+                                : 'poroteo-dock-leave pointer-events-none',
+                            ]
                           : 'pointer-events-none fixed -left-[9999px] top-0 w-[720px]'
                       "
                       :aria-hidden="!dockExpanded"
@@ -1431,7 +1462,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
                         :group-label="groupLabel"
                         :member-base-path="memberBasePath"
                         :members-label="membersLabel"
-                        :interactive="dockExpanded"
+                        :interactive="dockPopupVisible"
                         :exporting="exporting"
                         :copying="copyingImage"
                         closable
@@ -1688,3 +1719,42 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
     </UModal>
   </UDashboardGroup>
 </template>
+
+<style scoped>
+.poroteo-dock-enter {
+  animation: poroteo-dock-in 200ms ease-out both;
+}
+
+.poroteo-dock-leave {
+  animation: poroteo-dock-out 180ms ease-in both;
+}
+
+@keyframes poroteo-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes poroteo-dock-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poroteo-dock-enter,
+  .poroteo-dock-leave {
+    animation-duration: 1ms;
+  }
+}
+</style>

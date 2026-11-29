@@ -35,10 +35,17 @@ const emit = defineEmits<{
 const root = ref<HTMLElement | null>(null);
 defineExpose({ root });
 
-const styles = computed(() => buildPoroteoExportStyles(props.design));
 const { chamberId } = useChamber();
 const useBoard = computed(
   () => props.design.layout === "tablero" && chamberHasBoard(chamberId.value),
+);
+/** El tablero tiene fondo fijo (negro), ignora el color elegido. */
+const styles = computed(() =>
+  buildPoroteoExportStyles(
+    useBoard.value
+      ? { ...props.design, backgroundColor: "#000000" }
+      : props.design,
+  ),
 );
 const rootStyle = computed(() =>
   useBoard.value

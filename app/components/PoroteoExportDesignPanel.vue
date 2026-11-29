@@ -63,7 +63,7 @@ function onColorInput(e: Event) {
       </div>
     </div>
 
-    <div class="flex flex-col gap-1.5">
+    <div v-if="!isBoard" class="flex flex-col gap-1.5">
       <p class="text-xs font-medium text-muted">Fondo</p>
       <div class="flex flex-wrap gap-1.5">
         <button

@@ -406,13 +406,19 @@ function onBeforeRangeEdit(e: CustomEvent<BeforeRangeSaveDataDetails>) {
 
 <template>
   <div class="poroteo-excel flex h-full min-h-0 w-full flex-col">
+    <!-- Barra de selección: espacio reservado para que la grilla no "salte". -->
     <div
-      v-if="selectedCount > 0"
-      class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-default bg-elevated/60 px-2 py-1.5"
+      class="flex h-11 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-default bg-elevated/60 px-2"
     >
-      <span class="mr-1 text-xs font-medium tabular-nums">
-        {{ selectedCount }}
-        {{ selectedCount === 1 ? "seleccionado" : "seleccionados" }}
+      <span
+        class="mr-1 whitespace-nowrap text-xs font-medium tabular-nums"
+        :class="selectedCount === 0 ? 'text-muted' : ''"
+      >
+        {{
+          selectedCount === 0
+            ? "Seleccioná filas para cambiar su voto"
+            : `${selectedCount} ${selectedCount === 1 ? "seleccionado" : "seleccionados"}`
+        }}
       </span>
       <UButton
         v-for="a in POROTEO_ACTIONS"
@@ -420,7 +426,8 @@ function onBeforeRangeEdit(e: CustomEvent<BeforeRangeSaveDataDetails>) {
         size="xs"
         variant="solid"
         :label="a.label"
-        class="text-white"
+        :disabled="selectedCount === 0"
+        class="shrink-0 text-white"
         :style="{
           backgroundColor: colors[a.tipo],
           color: a.tipo === 'indeciso' ? '#111827' : '#ffffff',
@@ -433,7 +440,8 @@ function onBeforeRangeEdit(e: CustomEvent<BeforeRangeSaveDataDetails>) {
         variant="ghost"
         icon="i-lucide-x"
         label="Quitar selección"
-        class="ml-auto"
+        :disabled="selectedCount === 0"
+        class="ml-auto shrink-0"
         @click="clearSelection"
       />
     </div>

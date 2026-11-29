@@ -75,7 +75,7 @@ const verPor = useLocalStorage<"grupo" | "provincia">(
 );
 const verComo = useLocalStorage<"grid" | "tabla" | "excel" | "hemiciclo">(
   "poroteo-ver-como",
-  "grid",
+  "excel",
   {
     initOnMounted: true,
   },
@@ -960,6 +960,15 @@ function verComoNavItems(): NavigationMenuItem[] {
       type: "label",
     },
     {
+      label: "Excel",
+      icon: "i-lucide-sheet",
+      active: verComo.value === "excel",
+      onSelect: () => {
+        verComo.value = "excel";
+        closeSidebar();
+      },
+    },
+    {
       label: "Grilla",
       icon: "i-lucide-layout-grid",
       active: verComo.value === "grid",
@@ -974,15 +983,6 @@ function verComoNavItems(): NavigationMenuItem[] {
       active: verComo.value === "tabla",
       onSelect: () => {
         verComo.value = "tabla";
-        closeSidebar();
-      },
-    },
-    {
-      label: "Excel",
-      icon: "i-lucide-sheet",
-      active: verComo.value === "excel",
-      onSelect: () => {
-        verComo.value = "excel";
         closeSidebar();
       },
     },

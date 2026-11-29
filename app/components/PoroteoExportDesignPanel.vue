@@ -160,6 +160,7 @@ function onColorInput(e: Event) {
         />
       </template>
       <USwitch
+        v-if="!isBoard"
         :model-value="design.showFooter"
         size="sm"
         label="Pie de página"

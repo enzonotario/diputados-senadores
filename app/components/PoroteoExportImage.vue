@@ -140,7 +140,7 @@ function blurTarget(e: Event) {
     </div>
 
     <p
-      v-if="design.showFooter"
+      v-if="design.showFooter || useBoard"
       class="mt-5 text-center text-xs sm:mt-6"
       :style="{ color: styles.mutedColor }"
     >

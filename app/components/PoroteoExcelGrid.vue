@@ -164,7 +164,7 @@ function onBeforeRangeEdit(e: CustomEvent<BeforeRangeSaveDataDetails>) {
 </script>
 
 <template>
-  <div class="poroteo-excel h-[70dvh] min-h-96 w-full">
+  <div class="poroteo-excel h-[calc(100dvh-17rem)] min-h-96 w-full">
     <Grid
       class="size-full"
       :source="source"

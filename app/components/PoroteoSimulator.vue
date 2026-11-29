@@ -36,6 +36,11 @@ import {
   POROTEO_ACTIONS,
   type PoroteoExportDesign,
 } from "@/utils/poroteoExportDesign";
+import {
+  buildPoroteoHtmlTable,
+  buildPoroteoTsv,
+  importPoroteoCsv,
+} from "@/utils/poroteoSheet";
 import { POROTEO_VOTO_ORDER } from "@/utils/votoTipo";
 import { sortableHeader } from "@/utils/sortableHeader";
 
@@ -902,6 +907,110 @@ async function copyCsvToClipboard() {
   }
 }
 
+const excelImportInput = ref<HTMLInputElement | null>(null);
+
+function pickExcelImport() {
+  excelImportInput.value?.click();
+}
+
+async function onExcelImportFile(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  try {
+    const res = importPoroteoCsv(await file.text(), props.members);
+    if (res.changes.length) onExcelAssign(res.changes);
+    const extra: string[] = [];
+    if (res.notFound.length)
+      extra.push(`${res.notFound.length} sin coincidencia`);
+    if (res.invalid) extra.push(`${res.invalid} votos no reconocidos`);
+    toast.add({
+      title: res.changes.length ? "CSV importado" : "Nada para importar",
+      description:
+        `${res.changes.length} votos asignados` +
+        (extra.length ? ` (${extra.join(", ")})` : "."),
+      color: res.changes.length ? "success" : "warning",
+    });
+  } catch (err: any) {
+    toast.add({
+      title: "No se pudo importar el CSV",
+      description: err?.message || "Revisá el formato del archivo.",
+      color: "error",
+    });
+  }
+}
+
+async function copyExcelCsv() {
+  try {
+    const csv = buildPoroteoCsv(
+      props.members,
+      votes.value,
+      props.groupField,
+      defaultPoroteoCsvOptions(hasBanca.value),
+    );
+    await copyTextToClipboard(csv.content.replace(/^\uFEFF/, ""));
+    toast.add({
+      title: "CSV copiado",
+      description: `${csv.rowCount} filas copiadas al portapapeles.`,
+      color: "success",
+    });
+  } catch (err: any) {
+    toast.add({
+      title: "No se pudo copiar",
+      description: err?.message || "Probá de nuevo.",
+      color: "error",
+    });
+  }
+}
+
+async function copyExcelRich() {
+  try {
+    const html = buildPoroteoHtmlTable(
+      props.members,
+      votes.value,
+      props.groupField,
+    );
+    const tsv = buildPoroteoTsv(props.members, votes.value, props.groupField);
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([tsv], { type: "text/plain" }),
+        }),
+      ]);
+    } else {
+      await copyTextToClipboard(tsv);
+    }
+    toast.add({
+      title: "Copiado para Excel",
+      description: "Pegalo en Excel o Sheets: conserva columnas y colores.",
+      color: "success",
+    });
+  } catch (err: any) {
+    toast.add({
+      title: "No se pudo copiar",
+      description: err?.message || "Probá de nuevo.",
+      color: "error",
+    });
+  }
+}
+
+const excelCopyItems = [
+  [
+    {
+      label: "Texto enriquecido (Excel)",
+      icon: "i-lucide-table-2",
+      onSelect: () => void copyExcelRich(),
+    },
+    {
+      label: "CSV",
+      icon: "i-lucide-file-text",
+      onSelect: () => void copyExcelCsv(),
+    },
+  ],
+];
+
 function openShareModal() {
   closeDock();
   shareModalOpen.value = true;
@@ -1075,6 +1184,40 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
               class="w-32 sm:w-56 md:w-64"
               aria-label="Título del poroteo"
             />
+            <template v-if="verComo === 'excel' && verPor !== 'hemiciclo'">
+              <input
+                ref="excelImportInput"
+                type="file"
+                accept=".csv,text/csv"
+                class="hidden"
+                @change="onExcelImportFile"
+              />
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-lucide-upload"
+                label="Importar"
+                :ui="{ label: 'max-sm:hidden' }"
+                aria-label="Importar CSV"
+                @click="pickExcelImport"
+              />
+              <UDropdownMenu
+                :items="excelCopyItems"
+                :content="{ align: 'end' }"
+              >
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="sm"
+                  icon="i-lucide-copy"
+                  label="Copiar"
+                  trailing-icon="i-lucide-chevron-down"
+                  :ui="{ label: 'max-sm:hidden' }"
+                  aria-label="Copiar"
+                />
+              </UDropdownMenu>
+            </template>
             <UButton
               color="primary"
               size="sm"
@@ -1090,26 +1233,17 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
 
       <template #body>
         <div class="flex flex-col gap-5">
-          <p class="text-sm text-muted">
-            <template v-if="verPor === 'hemiciclo'">
-              Clic en un asiento del hemiciclo para ciclar el voto.
-            </template>
-            <template v-else-if="verComo === 'excel'">
-              Editá la columna Voto como en Excel: seleccioná un rango, pegá
-              desde una planilla (A favor, En contra, Indecisos, Abstención,
-              Ausentes) o arrastrá para rellenar.
-            </template>
-            <template v-else>
-              Clic en un asiento del hemiciclo para ciclar el voto, o usá la
-              vista {{ verComo === "tabla" ? "tabla" : "grid" }} para asignar en
-              bloque.
-            </template>
+          <p
+            v-if="verPor !== 'hemiciclo' && verComo !== 'excel'"
+            class="text-sm text-muted"
+          >
+            Clic en un asiento del hemiciclo para ciclar el voto, o usá la vista
+            {{ verComo === "tabla" ? "tabla" : "grid" }} para asignar en bloque.
           </p>
 
           <AppDataSkeleton v-if="pending" variant="list" />
 
-          <div v-else-if="verPor === 'hemiciclo'" class="space-y-3">
-            <h2 class="text-lg font-semibold">Hemiciclo</h2>
+          <div v-else-if="verPor === 'hemiciclo'">
             <UCard :ui="{ body: 'p-3 sm:p-6' }">
               <HemicicloChart
                 :members="hemicicloMembers"
@@ -1127,8 +1261,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
             </UCard>
           </div>
 
-          <div v-else-if="verComo === 'excel'" class="space-y-3">
-            <h2 class="text-lg font-semibold">{{ membersLabel }}</h2>
+          <div v-else-if="verComo === 'excel'">
             <ClientOnly>
               <LazyPoroteoExcelGrid
                 :members="members"

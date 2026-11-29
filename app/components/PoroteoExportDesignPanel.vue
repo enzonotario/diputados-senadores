@@ -110,7 +110,22 @@ function onColorInput(e: Event) {
         placeholder="Ej. Ley de Tierras — capítulo X"
         aria-label="Título del poroteo"
       />
-      <template v-if="!isBoard">
+      <template v-if="isBoard">
+        <USwitch
+          :model-value="design.boardPhotos"
+          size="sm"
+          label="Fotos de legisladores"
+          @update:model-value="(v: boolean) => patch('boardPhotos', v)"
+        />
+        <USwitch
+          :model-value="design.showVoteTint"
+          size="sm"
+          label="Tinte de voto sobre fotos"
+          :disabled="!design.boardPhotos"
+          @update:model-value="(v: boolean) => patch('showVoteTint', v)"
+        />
+      </template>
+      <template v-else>
         <USwitch
           :model-value="design.showPhotos"
           size="sm"

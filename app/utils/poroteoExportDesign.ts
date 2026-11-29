@@ -10,6 +10,8 @@ export interface PoroteoExportDesign {
   showPhotos: boolean;
   /** Cubre la foto con el color del voto (semitransparente). */
   showVoteTint: boolean;
+  /** Tablero: fotos de legisladores en las bancas (no es parte del tablero real). */
+  boardPhotos: boolean;
   showTitle: boolean;
   showCounters: boolean;
   showFooter: boolean;
@@ -22,6 +24,7 @@ export const EXPORT_DESIGN_DEFAULTS: PoroteoExportDesign = {
   backgroundColor: "#0a0a0a",
   showPhotos: true,
   showVoteTint: true,
+  boardPhotos: false,
   showTitle: true,
   showCounters: true,
   showFooter: true,

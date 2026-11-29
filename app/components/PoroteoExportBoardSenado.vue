@@ -53,6 +53,12 @@ const CX = 748;
 const CY = 252;
 const SEAT_W = 24;
 const SEAT_H = 21;
+/** Radio de la banca cuando se muestra la foto. */
+const PHOTO_R = 12.5;
+const usePhotos = computed(() => props.design.boardPhotos);
+function hasPhoto(m: HemicicloMember | null): m is HemicicloMember {
+  return !!m && usePhotos.value && !!m.foto;
+}
 
 type SeatSlot = {
   number: number;
@@ -262,29 +268,70 @@ const logo = CHAMBERS.senadores.logoSrcDark2x || CHAMBERS.senadores.logoSrcDark;
         @click="interactive && s.member && emit('select', { id: s.member.id })"
       >
         <title v-if="s.member">{{ seatLabel(s.member) }}</title>
-        <rect
-          :x="s.slot.x - SEAT_W / 2"
-          :y="s.slot.y - SEAT_H / 2"
-          :width="SEAT_W"
-          :height="SEAT_H"
-          rx="4"
-          :fill="seatColors(s.member).fill"
-          :stroke="s.member ? 'none' : '#374151'"
-          stroke-width="1"
-          :transform="`rotate(${s.slot.rot} ${s.slot.x} ${s.slot.y})`"
-        />
-        <text
-          :x="s.slot.x"
-          :y="s.slot.y"
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-size="11.5"
-          font-weight="700"
-          :fill="seatColors(s.member).text"
-          pointer-events="none"
-        >
-          {{ s.slot.number }}
-        </text>
+        <template v-if="hasPhoto(s.member)">
+          <clipPath :id="`board-seat-${s.slot.number}`">
+            <circle :cx="s.slot.x" :cy="s.slot.y" :r="PHOTO_R" />
+          </clipPath>
+          <circle
+            :cx="s.slot.x"
+            :cy="s.slot.y"
+            :r="PHOTO_R"
+            :fill="seatColors(s.member).fill"
+          />
+          <image
+            :href="s.member.foto!"
+            :x="s.slot.x - PHOTO_R"
+            :y="s.slot.y - PHOTO_R"
+            :width="PHOTO_R * 2"
+            :height="PHOTO_R * 2"
+            preserveAspectRatio="xMidYMid slice"
+            :clip-path="`url(#board-seat-${s.slot.number})`"
+            pointer-events="none"
+          />
+          <circle
+            v-if="design.showVoteTint"
+            :cx="s.slot.x"
+            :cy="s.slot.y"
+            :r="PHOTO_R"
+            :fill="seatColors(s.member).fill"
+            fill-opacity="0.45"
+            pointer-events="none"
+          />
+          <circle
+            :cx="s.slot.x"
+            :cy="s.slot.y"
+            :r="PHOTO_R - 1"
+            fill="none"
+            :stroke="seatColors(s.member).fill"
+            stroke-width="2.5"
+            pointer-events="none"
+          />
+        </template>
+        <template v-else>
+          <rect
+            :x="s.slot.x - SEAT_W / 2"
+            :y="s.slot.y - SEAT_H / 2"
+            :width="SEAT_W"
+            :height="SEAT_H"
+            rx="4"
+            :fill="seatColors(s.member).fill"
+            :stroke="s.member ? 'none' : '#374151'"
+            stroke-width="1"
+            :transform="`rotate(${s.slot.rot} ${s.slot.x} ${s.slot.y})`"
+          />
+          <text
+            :x="s.slot.x"
+            :y="s.slot.y"
+            text-anchor="middle"
+            dominant-baseline="central"
+            font-size="11.5"
+            font-weight="700"
+            :fill="seatColors(s.member).text"
+            pointer-events="none"
+          >
+            {{ s.slot.number }}
+          </text>
+        </template>
       </g>
       <!-- Presidencia -->
       <rect

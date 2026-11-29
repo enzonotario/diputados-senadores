@@ -8,6 +8,7 @@ import type { NavigationMenuItem, TableColumn } from "@nuxt/ui";
 import { getBloqueColores } from "@/lib/diputados-data";
 import { getPartidoColores } from "@/lib/senadores-data";
 import {
+  POROTEO_DEFAULT_TITLE,
   cyclePoroteoVoto,
   countPoroteoVotes,
   poroteoGroupColors,
@@ -53,7 +54,7 @@ const props = defineProps<{
 
 const route = useRoute();
 const router = useRouter();
-const title = useRouteQuery("titulo", "Poroteo");
+const title = useRouteQuery("titulo", POROTEO_DEFAULT_TITLE);
 const votes = ref<PoroteoVotes>({});
 const expandedGroups = ref<Record<string, boolean>>({});
 /** Ausente = expandido (default). Solo `false` colapsa. */
@@ -1093,7 +1094,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
           <template #right>
             <UInput
               v-model="title"
-              placeholder="Título del poroteo..."
+              placeholder="Título de la ley..."
               icon="i-lucide-pencil"
               size="sm"
               class="w-32 sm:w-56 md:w-64"

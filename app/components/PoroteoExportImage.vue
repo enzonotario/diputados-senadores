@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HemicicloMember } from "@/components/HemicicloChart.vue";
-import type { PoroteoVoto } from "@/utils/poroteo";
+import { POROTEO_DEFAULT_TITLE, type PoroteoVoto } from "@/utils/poroteo";
 import {
   buildPoroteoExportStyles,
   POROTEO_ACTIONS,
@@ -70,7 +70,7 @@ function blurTarget(e: Event) {
       v-else-if="design.showTitle && interactive && !capturing"
       v-model="title"
       type="text"
-      placeholder="Poroteo"
+      placeholder="Título de la ley"
       aria-label="Título del poroteo"
       title="Clic para editar el título"
       class="mx-auto mb-5 block w-full max-w-full cursor-text truncate rounded-full border-0 px-4 py-1.5 text-center text-lg font-bold tracking-tight outline-none transition placeholder:text-gray-400 hover:ring-2 hover:ring-primary/40 focus:ring-2 focus:ring-primary sm:mb-6 sm:text-xl"
@@ -85,7 +85,7 @@ function blurTarget(e: Event) {
       class="mx-auto mb-5 max-w-full truncate rounded-full px-4 py-1.5 text-center text-lg font-bold tracking-tight sm:mb-6 sm:text-xl"
       :style="styles.titleStyle"
     >
-      {{ title || "Poroteo" }}
+      {{ title || POROTEO_DEFAULT_TITLE }}
     </p>
 
     <HemicicloChart

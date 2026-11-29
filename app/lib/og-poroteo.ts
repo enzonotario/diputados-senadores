@@ -1,6 +1,10 @@
 import type { ChamberId } from "./chamber";
 import type { ChamberOgInput } from "./og";
-import { countPoroteoVotes, type PoroteoMember } from "../utils/poroteo";
+import {
+  countPoroteoVotes,
+  isDefaultPoroteoTitle,
+  type PoroteoMember,
+} from "../utils/poroteo";
 import { decodePoroteoShare } from "../utils/poroteoShare";
 
 export type PoroteoSeoOutput = {
@@ -31,7 +35,7 @@ export function buildPoroteoSeo(
   const rawTitle = String(
     Array.isArray(query.titulo) ? query.titulo[0] || "" : query.titulo || "",
   ).trim();
-  const customTitle = rawTitle && rawTitle !== "Poroteo" ? rawTitle : "";
+  const customTitle = isDefaultPoroteoTitle(rawTitle) ? "" : rawTitle;
 
   const memberIds = members.map((m) => m.id);
   const votes =

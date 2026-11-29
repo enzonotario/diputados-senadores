@@ -3,9 +3,10 @@ import type { HemicicloMember } from "@/components/HemicicloChart.vue";
 import type { PoroteoVoto } from "@/utils/poroteo";
 import type { PoroteoExportDesign } from "@/utils/poroteoExportDesign";
 import { CHAMBERS } from "@/lib/chamber";
+import { POROTEO_DEFAULT_TITLE } from "@/utils/poroteo";
 
 /**
- * Tablero del Senado (réplica del panel del recinto): logo + fecha, mapa de
+ * Tablero del Senado (réplica del panel del recinto): logo + "Poroteo", mapa de
  * bancas numeradas en 4 arcos, título + mayoría requerida y resultado.
  * Todo en un SVG (viewBox fijo) para que escale y se capture nítido.
  */
@@ -131,26 +132,6 @@ function seatColors(m: HemicicloMember | null) {
   return SEAT[m.tipoVoto || "indeciso"] ?? SEAT.indeciso!;
 }
 
-// --- Fecha / hora (solo cliente: evita desfasaje SSR) ---
-const now = ref<Date | null>(null);
-onMounted(() => {
-  now.value = new Date();
-});
-const dateLabel = computed(() => {
-  if (!now.value) return "";
-  const parts = new Intl.DateTimeFormat("es-AR", {
-    timeZone: "America/Argentina/Buenos_Aires",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(now.value);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("day")}/${get("month")}/${get("year")}  ${get("hour")}:${get("minute")}`;
-});
-
 // --- Mayoría y resultado ---
 const total = computed(() => props.members.length);
 const required = computed(() => Math.floor(total.value / 2) + 1);
@@ -206,7 +187,9 @@ function wrap(text: string, max: number, maxLines: number) {
 }
 
 const titleLines = computed(() =>
-  props.design.showTitle ? wrap(title.value || "Poroteo", 24, 3) : [],
+  props.design.showTitle
+    ? wrap(title.value || POROTEO_DEFAULT_TITLE, 24, 3)
+    : [],
 );
 const editingTitle = computed(
   () => props.design.showTitle && props.interactive && !props.capturing,
@@ -248,16 +231,17 @@ const logo = CHAMBERS.senadores.logoSrcDark2x || CHAMBERS.senadores.logoSrcDark;
     />
     <text
       x="368"
-      y="120"
+      y="134"
       text-anchor="middle"
+      dominant-baseline="central"
       fill="#f3f4f6"
-      font-size="26"
+      font-size="34"
       font-weight="700"
-      letter-spacing="1"
+      letter-spacing="2"
     >
-      <tspan x="368" dy="0">{{ dateLabel.split("  ")[0] }}</tspan>
-      <tspan x="368" dy="36">{{ dateLabel.split("  ")[1] }}</tspan>
+      POROTEO
     </text>
+    >
 
     <!-- Bancas -->
     <g>
@@ -373,7 +357,7 @@ const logo = CHAMBERS.senadores.logoSrcDark2x || CHAMBERS.senadores.logoSrcDark;
         <input
           v-model="title"
           type="text"
-          placeholder="POROTEO"
+          placeholder="TÍTULO DE LA LEY"
           aria-label="Título del poroteo"
           title="Clic para editar el título"
           class="size-full cursor-text rounded border-0 bg-transparent px-2 text-center font-bold uppercase text-gray-100 outline-none ring-0 transition placeholder:text-gray-500 hover:ring-2 hover:ring-white/30 focus:ring-2 focus:ring-primary"

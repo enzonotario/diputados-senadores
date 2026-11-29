@@ -4,6 +4,15 @@ import {
   POROTEO_VOTO_ORDER,
 } from "@/utils/votoTipo";
 
+/** Título por defecto de un poroteo nuevo (placeholder del título de la ley). */
+export const POROTEO_DEFAULT_TITLE = "Título de la ley";
+
+/** `true` si el título es vacío o alguno de los defaults (actual / legado). */
+export function isDefaultPoroteoTitle(t?: string | null) {
+  const v = String(t || "").trim();
+  return !v || v === POROTEO_DEFAULT_TITLE || v === "Poroteo";
+}
+
 export type PoroteoVoto = (typeof POROTEO_VOTO_ORDER)[number];
 
 export type PoroteoMember = {

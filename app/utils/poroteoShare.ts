@@ -1,5 +1,6 @@
 import LZString from "lz-string";
 import {
+  isDefaultPoroteoTitle,
   isPoroteoVoto,
   type PoroteoVoto,
   type PoroteoVotes,
@@ -107,6 +108,6 @@ export function buildPoroteoShareUrl(
   else url.searchParams.delete(POROTEO_SHARE_QUERY);
 
   const t = String(titulo || "").trim();
-  if (t && t !== "Poroteo") url.searchParams.set("titulo", t);
+  if (!isDefaultPoroteoTitle(t)) url.searchParams.set("titulo", t);
   return url.toString();
 }

@@ -7,6 +7,7 @@ import {
   type PoroteoExportDesign,
 } from "@/utils/poroteoExportDesign";
 import { POROTEO_VOTO_ORDER } from "@/utils/votoTipo";
+import { chamberHasBoard } from "@/utils/poroteoExportDesign";
 
 /** Imagen final del Poroteo (la que se copia/descarga). */
 const props = defineProps<{
@@ -35,6 +36,15 @@ const root = ref<HTMLElement | null>(null);
 defineExpose({ root });
 
 const styles = computed(() => buildPoroteoExportStyles(props.design));
+const { chamberId } = useChamber();
+const useBoard = computed(
+  () => props.design.layout === "tablero" && chamberHasBoard(chamberId.value),
+);
+const rootStyle = computed(() =>
+  useBoard.value
+    ? { ...styles.value.rootStyle, padding: "16px" }
+    : styles.value.rootStyle,
+);
 
 function blurTarget(e: Event) {
   (e.target as HTMLInputElement).blur();
@@ -42,9 +52,22 @@ function blurTarget(e: Event) {
 </script>
 
 <template>
-  <div ref="root" class="shadow-2xl" :style="styles.rootStyle">
+  <div ref="root" class="shadow-2xl" :style="rootStyle">
+    <PoroteoExportBoardSenado
+      v-if="useBoard"
+      v-model:title="title"
+      :design="design"
+      :members="members"
+      :counts="counts"
+      :group-field="groupField"
+      :interactive="interactive"
+      :capturing="capturing"
+      @select="(m) => emit('select', m)"
+      @title-focus="emit('title-focus')"
+    />
+
     <input
-      v-if="design.showTitle && interactive && !capturing"
+      v-else-if="design.showTitle && interactive && !capturing"
       v-model="title"
       type="text"
       placeholder="Poroteo"
@@ -66,6 +89,7 @@ function blurTarget(e: Event) {
     </p>
 
     <HemicicloChart
+      v-if="!useBoard"
       :members="members"
       :group-colors="groupColors"
       group-by="tipoVoto"
@@ -86,7 +110,10 @@ function blurTarget(e: Event) {
       @select="(m) => emit('select', m)"
     />
 
-    <div v-if="design.showCounters" class="mt-6 grid grid-cols-5 gap-2 sm:mt-8">
+    <div
+      v-if="design.showCounters && !useBoard"
+      class="mt-6 grid grid-cols-5 gap-2 sm:mt-8"
+    >
       <div
         v-for="action in POROTEO_ACTIONS"
         :key="action.tipo"

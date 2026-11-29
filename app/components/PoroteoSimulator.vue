@@ -34,7 +34,7 @@ import {
   POROTEO_SHARE_QUERY,
 } from "@/utils/poroteoShare";
 import {
-  EXPORT_DESIGN_DEFAULTS,
+  getExportDesignDefaults,
   POROTEO_ACTIONS,
   type PoroteoExportDesign,
 } from "@/utils/poroteoExportDesign";
@@ -80,14 +80,16 @@ const verComo = useLocalStorage<"grid" | "tabla" | "excel" | "hemiciclo">(
   },
 );
 
+const { chamberId } = useChamber();
+
 const exportDesign = useLocalStorage<PoroteoExportDesign>(
   "poroteo-export-design",
-  { ...EXPORT_DESIGN_DEFAULTS },
+  getExportDesignDefaults(chamberId.value),
   { mergeDefaults: true, initOnMounted: true },
 );
 
 function resetExportDesign() {
-  exportDesign.value = { ...EXPORT_DESIGN_DEFAULTS };
+  exportDesign.value = getExportDesignDefaults(chamberId.value);
 }
 
 watch(

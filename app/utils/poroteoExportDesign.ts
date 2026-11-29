@@ -1,7 +1,11 @@
 import type { PoroteoVoto } from "./poroteo";
 
 /** Opciones de diseño de la imagen exportable del Poroteo. */
+export type PoroteoExportLayout = "tablero" | "clasico";
+
 export interface PoroteoExportDesign {
+  /** `tablero`: réplica del panel del recinto (si la cámara lo tiene). */
+  layout: PoroteoExportLayout;
   backgroundColor: string;
   showPhotos: boolean;
   /** Cubre la foto con el color del voto (semitransparente). */
@@ -14,6 +18,7 @@ export interface PoroteoExportDesign {
 }
 
 export const EXPORT_DESIGN_DEFAULTS: PoroteoExportDesign = {
+  layout: "clasico",
   backgroundColor: "#0a0a0a",
   showPhotos: true,
   showVoteTint: true,
@@ -23,6 +28,19 @@ export const EXPORT_DESIGN_DEFAULTS: PoroteoExportDesign = {
   showSeatApellidos: false,
   showSeatNombres: false,
 };
+
+/** Cámaras con réplica del tablero real. */
+export function chamberHasBoard(chamber: string) {
+  return chamber === "senadores";
+}
+
+/** Diseño por defecto: tablero real si la cámara lo tiene. */
+export function getExportDesignDefaults(chamber: string): PoroteoExportDesign {
+  return {
+    ...EXPORT_DESIGN_DEFAULTS,
+    layout: chamberHasBoard(chamber) ? "tablero" : "clasico",
+  };
+}
 
 export const EXPORT_BG_PRESETS = [
   { label: "Oscuro", value: "#0a0a0a" },

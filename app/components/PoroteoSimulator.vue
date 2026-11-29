@@ -1,3 +1,5 @@
+body: [ 'max-lg:!overflow-visible lg:min-h-0', excelFill ? 'p-0 sm:p-0
+lg:overflow-hidden' : 'p-4 sm:p-6 pb-36 sm:pb-40 lg:overflow-y-auto', ],
 <script setup lang="ts">
 import { useRouteQuery } from "@vueuse/router";
 import type { LocationQueryRaw } from "vue-router";
@@ -906,6 +908,33 @@ async function copyCsvToClipboard() {
 /** Excel ocupa todo el panel con scroll interno (sin scroll de página en desktop). */
 const excelFill = computed(() => verComo.value === "excel");
 
+// Espacio que tapa la barra fija de abajo (dock + hemiciclo mini que sobresale).
+const { height: winHeight } = useWindowSize();
+const { y: scrollY } = useWindowScroll();
+const isDesktop = useMediaQuery("(min-width: 1024px)");
+const { top: dockBarTop } = useElementBounding(dockBarRef);
+const { top: hemiZoneTop } = useElementBounding(hemiZoneRef);
+const DOCK_RESERVE_FALLBACK = 112;
+const dockReserve = computed(() => {
+  if (!dockBarRef.value || !Number.isFinite(winHeight.value)) {
+    return DOCK_RESERVE_FALLBACK;
+  }
+  const top = Math.min(dockBarTop.value, hemiZoneTop.value || dockBarTop.value);
+  return Math.max(0, Math.ceil(winHeight.value - top)) + 4;
+});
+
+// En mobile (scroll de página): alto = viewport - lo que hay arriba - dock.
+const excelWrapRef = ref<HTMLElement | null>(null);
+const { top: excelWrapTop } = useElementBounding(excelWrapRef);
+const excelMobileHeight = computed(() => {
+  if (isDesktop.value || !excelWrapRef.value) return undefined;
+  const docTop = excelWrapTop.value + scrollY.value;
+  return Math.max(
+    240,
+    Math.floor(winHeight.value - docTop - dockReserve.value),
+  );
+});
+
 const sheetModalOpen = ref(false);
 const sheetModalTab = ref<"importar" | "copiar">("importar");
 
@@ -1061,7 +1090,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
       :ui="{
         root: 'max-lg:!min-h-0 max-lg:h-auto lg:h-full lg:min-h-0',
         body: [
-          'max-lg:!overflow-visible lg:min-h-0 p-4 sm:p-6',
+          'max-lg:!overflow-visible lg:min-h-0 p-0!',
           excelFill
             ? 'pb-36 sm:pb-40 lg:overflow-hidden lg:pb-24'
             : 'pb-36 sm:pb-40 lg:overflow-y-auto',
@@ -1130,6 +1159,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
         <div
           class="flex flex-col gap-5"
           :class="excelFill ? 'lg:h-full lg:min-h-0' : ''"
+          :style="excelFill ? { paddingBottom: `${dockReserve}px` } : undefined"
         >
           <AppDataSkeleton v-if="pending" variant="list" />
 
@@ -1151,7 +1181,16 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
             </UCard>
           </div>
 
-          <div v-else-if="verComo === 'excel'" class="lg:min-h-0 lg:flex-1">
+          <div
+            v-else-if="verComo === 'excel'"
+            ref="excelWrapRef"
+            class="h-[calc(100dvh-14rem)] lg:h-auto lg:min-h-0 lg:flex-1"
+            :style="
+              excelMobileHeight
+                ? { height: `${excelMobileHeight}px` }
+                : undefined
+            "
+          >
             <ClientOnly>
               <LazyPoroteoExcelGrid
                 :members="members"

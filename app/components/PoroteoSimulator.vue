@@ -36,11 +36,6 @@ import {
   POROTEO_ACTIONS,
   type PoroteoExportDesign,
 } from "@/utils/poroteoExportDesign";
-import {
-  buildPoroteoHtmlTable,
-  buildPoroteoTsv,
-  importPoroteoCsv,
-} from "@/utils/poroteoSheet";
 import { POROTEO_VOTO_ORDER } from "@/utils/votoTipo";
 import { sortableHeader } from "@/utils/sortableHeader";
 
@@ -900,109 +895,13 @@ async function copyCsvToClipboard() {
   }
 }
 
-const excelImportInput = ref<HTMLInputElement | null>(null);
+const sheetModalOpen = ref(false);
+const sheetModalTab = ref<"importar" | "copiar">("importar");
 
-function pickExcelImport() {
-  excelImportInput.value?.click();
+function openSheetModal(tab: "importar" | "copiar") {
+  sheetModalTab.value = tab;
+  sheetModalOpen.value = true;
 }
-
-async function onExcelImportFile(e: Event) {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = "";
-  if (!file) return;
-  try {
-    const res = importPoroteoCsv(await file.text(), props.members);
-    if (res.changes.length) onExcelAssign(res.changes);
-    const extra: string[] = [];
-    if (res.notFound.length)
-      extra.push(`${res.notFound.length} sin coincidencia`);
-    if (res.invalid) extra.push(`${res.invalid} votos no reconocidos`);
-    toast.add({
-      title: res.changes.length ? "CSV importado" : "Nada para importar",
-      description:
-        `${res.changes.length} votos asignados` +
-        (extra.length ? ` (${extra.join(", ")})` : "."),
-      color: res.changes.length ? "success" : "warning",
-    });
-  } catch (err: any) {
-    toast.add({
-      title: "No se pudo importar el CSV",
-      description: err?.message || "Revisá el formato del archivo.",
-      color: "error",
-    });
-  }
-}
-
-async function copyExcelCsv() {
-  try {
-    const csv = buildPoroteoCsv(
-      props.members,
-      votes.value,
-      props.groupField,
-      defaultPoroteoCsvOptions(hasBanca.value),
-    );
-    await copyTextToClipboard(csv.content.replace(/^\uFEFF/, ""));
-    toast.add({
-      title: "CSV copiado",
-      description: `${csv.rowCount} filas copiadas al portapapeles.`,
-      color: "success",
-    });
-  } catch (err: any) {
-    toast.add({
-      title: "No se pudo copiar",
-      description: err?.message || "Probá de nuevo.",
-      color: "error",
-    });
-  }
-}
-
-async function copyExcelRich() {
-  try {
-    const html = buildPoroteoHtmlTable(
-      props.members,
-      votes.value,
-      props.groupField,
-    );
-    const tsv = buildPoroteoTsv(props.members, votes.value, props.groupField);
-    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/html": new Blob([html], { type: "text/html" }),
-          "text/plain": new Blob([tsv], { type: "text/plain" }),
-        }),
-      ]);
-    } else {
-      await copyTextToClipboard(tsv);
-    }
-    toast.add({
-      title: "Copiado para Excel",
-      description: "Pegalo en Excel o Sheets: conserva columnas y colores.",
-      color: "success",
-    });
-  } catch (err: any) {
-    toast.add({
-      title: "No se pudo copiar",
-      description: err?.message || "Probá de nuevo.",
-      color: "error",
-    });
-  }
-}
-
-const excelCopyItems = [
-  [
-    {
-      label: "Texto enriquecido (Excel)",
-      icon: "i-lucide-table-2",
-      onSelect: () => void copyExcelRich(),
-    },
-    {
-      label: "CSV",
-      icon: "i-lucide-file-text",
-      onSelect: () => void copyExcelCsv(),
-    },
-  ],
-];
 
 function openShareModal() {
   closeDock();
@@ -1178,13 +1077,6 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
               aria-label="Título del poroteo"
             />
             <template v-if="verComo === 'excel' && verPor !== 'hemiciclo'">
-              <input
-                ref="excelImportInput"
-                type="file"
-                accept=".csv,text/csv"
-                class="hidden"
-                @change="onExcelImportFile"
-              />
               <UButton
                 color="neutral"
                 variant="outline"
@@ -1193,23 +1085,18 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
                 label="Importar"
                 :ui="{ label: 'max-sm:hidden' }"
                 aria-label="Importar CSV"
-                @click="pickExcelImport"
+                @click="openSheetModal('importar')"
               />
-              <UDropdownMenu
-                :items="excelCopyItems"
-                :content="{ align: 'end' }"
-              >
-                <UButton
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  icon="i-lucide-copy"
-                  label="Copiar"
-                  trailing-icon="i-lucide-chevron-down"
-                  :ui="{ label: 'max-sm:hidden' }"
-                  aria-label="Copiar"
-                />
-              </UDropdownMenu>
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-lucide-copy"
+                label="Copiar"
+                :ui="{ label: 'max-sm:hidden' }"
+                aria-label="Copiar CSV o texto para Excel"
+                @click="openSheetModal('copiar')"
+              />
             </template>
             <UButton
               color="primary"
@@ -1662,6 +1549,16 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => [
         </div>
       </template>
     </UDashboardPanel>
+
+    <PoroteoSheetModal
+      v-model:open="sheetModalOpen"
+      v-model:tab="sheetModalTab"
+      :members="members"
+      :votes="votes"
+      :group-field="groupField"
+      :file-slug="poroteoFileSlug()"
+      @assign="onExcelAssign"
+    />
 
     <UModal
       v-model:open="shareModalOpen"

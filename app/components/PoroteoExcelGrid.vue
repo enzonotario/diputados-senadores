@@ -38,6 +38,10 @@ type Row = {
   banca: number | null;
   votoTipo: PoroteoVoto;
   voto: string;
+  /** Solo para mostrar: `foto` queda vacío para que copiar/exportar no la incluya. */
+  foto: string;
+  fotoUrl: string;
+  iniciales: string;
 };
 
 const colorMode = useColorMode();
@@ -73,14 +77,67 @@ const source = computed<Row[]>(() =>
       banca: m.banca ?? null,
       votoTipo: tipo,
       voto: labelByTipo[tipo],
+      foto: "",
+      fotoUrl: m.foto || "",
+      iniciales: (m.apellido || m.nombreCompleto || "?").slice(0, 2),
     };
   }),
 );
+
+/** Avatar con aro del color del voto (solo visual, no se copia ni exporta). */
+function fotoCell(h: (...args: any[]) => unknown, { model }: { model: Row }) {
+  const ring = colors[model.votoTipo] ?? "#9ca3af";
+  const box = {
+    width: "28px",
+    minWidth: "28px",
+    maxWidth: "none",
+    height: "28px",
+    flexShrink: "0",
+    borderRadius: "9999px",
+    boxShadow: `0 0 0 2px ${ring}`,
+    overflow: "hidden",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "var(--ui-bg-elevated, #e5e7eb)",
+    fontSize: "10px",
+    fontWeight: "700",
+  };
+  return h(
+    "div",
+    {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "100%",
+      },
+    },
+    model.fotoUrl
+      ? h("img", {
+          src: model.fotoUrl,
+          alt: "",
+          loading: "lazy",
+          draggable: false,
+          style: { ...box, objectFit: "cover" },
+        })
+      : h("span", { style: box }, model.iniciales),
+  );
+}
 
 const columnTypes = { select: new SelectTypePlugin() };
 
 const columns = computed<ColumnRegular[]>(() => {
   const cols: ColumnRegular[] = [
+    {
+      prop: "foto",
+      name: "",
+      size: 52,
+      readonly: true,
+      sortable: false,
+      pin: "colPinStart",
+      cellTemplate: fotoCell,
+    } as unknown as ColumnRegular,
     {
       prop: "nombre",
       name: "Nombre",

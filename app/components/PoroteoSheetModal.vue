@@ -153,9 +153,8 @@ function closeModal() {
           v-model="tab"
           :items="tabItems"
           :content="false"
-          variant="pill"
-          color="neutral"
           size="sm"
+          :ui="{ list: 'justify-center' }"
           class="w-full"
         />
 

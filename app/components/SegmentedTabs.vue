@@ -6,21 +6,20 @@ const model = defineModel<string>({ required: true });
 const props = withDefaults(
   defineProps<{
     items: TabsItem[];
-    /** Centrar triggers en sm+ (solo variant pill) */
+    /** Centrar triggers en sm+ */
     center?: boolean;
     variant?: "pill" | "link";
   }>(),
   {
     center: true,
-    variant: "pill",
+    variant: "link",
   },
 );
 
 const tabsUi = computed(() => {
-  const list =
-    props.variant === "pill" && props.center
-      ? "overflow-x-auto overflow-y-hidden sm:justify-center"
-      : "overflow-x-auto overflow-y-hidden";
+  const list = props.center
+    ? "overflow-x-auto overflow-y-hidden sm:justify-center"
+    : "overflow-x-auto overflow-y-hidden";
 
   return {
     list,

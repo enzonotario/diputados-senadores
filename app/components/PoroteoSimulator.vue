@@ -1279,9 +1279,8 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
                   v-model="verPor"
                   :items="verPorTabItems"
                   :content="false"
-                  variant="pill"
-                  color="neutral"
                   size="xs"
+                  class="w-auto"
                   aria-label="Agrupar por"
                 />
                 <div
@@ -1642,9 +1641,8 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
             v-model="shareTab"
             :items="shareTabItems"
             :content="false"
-            variant="pill"
-            color="neutral"
             size="sm"
+            :ui="{ list: 'justify-center' }"
             class="w-full"
           />
 

@@ -257,8 +257,6 @@ function onRowSelect(_e: Event, row: { original: Diputado }) {
       timeline-mode="members"
     />
 
-    <SegmentedTabs v-model="vista" :items="vistaItems" :center="false" />
-
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-medium text-toned">Filtros</h2>
@@ -299,6 +297,8 @@ function onRowSelect(_e: Event, row: { original: Diputado }) {
         />
       </div>
     </div>
+
+    <SegmentedTabs v-model="vista" :items="vistaItems" :center="false" />
 
     <AppDataSkeleton v-if="pending" variant="list" />
 

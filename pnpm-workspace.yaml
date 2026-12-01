@@ -4,6 +4,14 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   vue-demi: true
+minimumReleaseAgeExclude:
+  - '@nuxt/kit@4.7.1'
+  - '@nuxt/nitro-server@4.7.1'
+  - '@nuxt/nitro-v3-server@4.7.1'
+  - '@nuxt/schema@4.7.1'
+  - '@nuxt/vite-builder@4.7.1'
+  - '@nuxt/vite-server@4.7.1'
+  - nuxt@4.7.1
 onlyBuiltDependencies:
   - '@parcel/watcher'
   - '@tailwindcss/oxide'

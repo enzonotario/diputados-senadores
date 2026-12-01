@@ -302,317 +302,342 @@ function onRowSelect(_e: Event, row: { original: Senador }) {
       </div>
     </div>
 
-    <SegmentedTabs v-model="vista" :items="vistaItems" :center="false" />
+    <div class="space-y-3">
+      <SegmentedTabs v-model="vista" :items="vistaItems" :center="false" />
 
-    <AppDataSkeleton v-if="pending" variant="list" />
+      <AppDataSkeleton v-if="pending" variant="list" />
 
-    <template v-else>
-      <p class="text-sm text-muted">{{ resultsSummary }}</p>
-
-      <DataTableCard v-if="vista === 'lista'">
-        <UTable
-          v-model:sorting="sorting"
-          :data="displayed"
-          :columns="tableColumns"
-          :ui="{ tr: 'cursor-pointer hover:bg-elevated/50' }"
-          :empty="emptyMessage"
-          :on-select="onRowSelect"
-        >
-          <template #foto-cell="{ row }">
-            <SenadorTableAvatar
-              :src="(row.original as Senador).foto"
-              :alt="(row.original as Senador).nombreCompleto"
-            />
-          </template>
-          <template #nombreCompleto-cell="{ row }">
-            <NuxtLink
-              :to="`/senadores/${(row.original as Senador).id}`"
-              class="hover:underline"
-              @click.stop
+      <template v-else>
+        <div v-if="vista === 'lista'" class="space-y-2">
+          <p class="text-sm text-muted">{{ resultsSummary }}</p>
+          <DataTableCard>
+            <UTable
+              v-model:sorting="sorting"
+              :data="displayed"
+              :columns="tableColumns"
+              :ui="{ tr: 'cursor-pointer hover:bg-elevated/50' }"
+              :empty="emptyMessage"
+              :on-select="onRowSelect"
             >
-              {{ (row.original as Senador).nombreCompleto }}
-            </NuxtLink>
-          </template>
-          <template #partido-cell="{ row }">
-            <NuxtLink
-              v-if="partidoPath((row.original as Senador).partido)"
-              :to="partidoPath((row.original as Senador).partido)!"
-              class="inline-flex"
-              @click.stop
-            >
-              <UBadge
-                variant="outline"
-                color="neutral"
-                class="w-[max-content] max-w-32 whitespace-break-spaces hover:bg-elevated"
-              >
-                {{ (row.original as Senador).partido }}
-              </UBadge>
-            </NuxtLink>
-            <UBadge
-              v-else
-              variant="outline"
-              color="neutral"
-              class="w-[max-content] max-w-32 whitespace-break-spaces"
-            >
-              {{ (row.original as Senador).partido || "—" }}
-            </UBadge>
-          </template>
-          <template #bloque-cell="{ row }">
-            <span class="text-sm">
-              {{ (row.original as Senador).bloque || "—" }}
-            </span>
-          </template>
-          <template #inicio-cell="{ row }">
-            <span>{{
-              formatDate((row.original as Senador).periodoLegal?.inicio)
-            }}</span>
-          </template>
-          <template #fin-cell="{ row }">
-            <span>{{
-              formatDate((row.original as Senador).periodoLegal?.fin)
-            }}</span>
-          </template>
-          <template #viajesUltimos12Meses-cell="{ row }">
-            <NuxtLink
-              :to="`/senadores/${(row.original as Senador).id}/viajes`"
-              class="tabular-nums hover:underline"
-              title="Viajes 12m"
-              @click.stop
-            >
-              {{ (row.original as Senador).viajesUltimos12Meses ?? 0 }}
-            </NuxtLink>
-          </template>
-          <template #presentismo-cell="{ row }">
-            <UBadge
-              :color="
-                ((row.original as Senador).estadisticas?.presentismo || 0) > 80
-                  ? 'success'
-                  : 'error'
-              "
-              variant="soft"
-            >
-              {{ (row.original as Senador).estadisticas?.presentismo ?? 0 }}%
-            </UBadge>
-          </template>
-        </UTable>
-      </DataTableCard>
-
-      <SenadoresGroupedTable
-        v-else-if="vista === 'partidos'"
-        group-by="partido"
-        :groups="groupsByPartido"
-        :accent-colors="partidoColores"
-        :group-to="(g) => partidoPath(g.key)"
-        show-presentismo
-        :empty-message="emptyMessage"
-      />
-
-      <SenadoresGroupedTable
-        v-else-if="vista === 'bloques'"
-        group-by="bloque"
-        :groups="groupsByBloque"
-        show-presentismo
-        :empty-message="emptyMessage"
-      />
-
-      <div
-        v-else-if="vista === 'provincias'"
-        class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6"
-      >
-        <div
-          class="w-full sm:w-[min(42%,28rem)] sm:shrink-0 sm:sticky sm:top-[calc(var(--ui-header-height)+1rem)] sm:self-start"
-        >
-          <AnalisisProvinciasChoroplethMap
-            :data="
-              groupsByProvinciaMap.map((g) => ({
-                name: g.key,
-                value: g.senadores.length,
-                label: g.label,
-              }))
-            "
-            :catalog="provincias"
-            :selected="provinciaFilter"
-            members-label="senadores"
-            @select="(names) => (provinciaFilter = names)"
-          />
+              <template #foto-cell="{ row }">
+                <SenadorTableAvatar
+                  :src="(row.original as Senador).foto"
+                  :alt="(row.original as Senador).nombreCompleto"
+                />
+              </template>
+              <template #nombreCompleto-cell="{ row }">
+                <NuxtLink
+                  :to="`/senadores/${(row.original as Senador).id}`"
+                  class="hover:underline"
+                  @click.stop
+                >
+                  {{ (row.original as Senador).nombreCompleto }}
+                </NuxtLink>
+              </template>
+              <template #partido-cell="{ row }">
+                <NuxtLink
+                  v-if="partidoPath((row.original as Senador).partido)"
+                  :to="partidoPath((row.original as Senador).partido)!"
+                  class="inline-flex"
+                  @click.stop
+                >
+                  <UBadge
+                    variant="outline"
+                    color="neutral"
+                    class="w-[max-content] max-w-32 whitespace-break-spaces hover:bg-elevated"
+                  >
+                    {{ (row.original as Senador).partido }}
+                  </UBadge>
+                </NuxtLink>
+                <UBadge
+                  v-else
+                  variant="outline"
+                  color="neutral"
+                  class="w-[max-content] max-w-32 whitespace-break-spaces"
+                >
+                  {{ (row.original as Senador).partido || "—" }}
+                </UBadge>
+              </template>
+              <template #bloque-cell="{ row }">
+                <span class="text-sm">
+                  {{ (row.original as Senador).bloque || "—" }}
+                </span>
+              </template>
+              <template #inicio-cell="{ row }">
+                <span>{{
+                  formatDate((row.original as Senador).periodoLegal?.inicio)
+                }}</span>
+              </template>
+              <template #fin-cell="{ row }">
+                <span>{{
+                  formatDate((row.original as Senador).periodoLegal?.fin)
+                }}</span>
+              </template>
+              <template #viajesUltimos12Meses-cell="{ row }">
+                <NuxtLink
+                  :to="`/senadores/${(row.original as Senador).id}/viajes`"
+                  class="tabular-nums hover:underline"
+                  title="Viajes 12m"
+                  @click.stop
+                >
+                  {{ (row.original as Senador).viajesUltimos12Meses ?? 0 }}
+                </NuxtLink>
+              </template>
+              <template #presentismo-cell="{ row }">
+                <UBadge
+                  :color="
+                    ((row.original as Senador).estadisticas?.presentismo || 0) >
+                    80
+                      ? 'success'
+                      : 'error'
+                  "
+                  variant="soft"
+                >
+                  {{
+                    (row.original as Senador).estadisticas?.presentismo ?? 0
+                  }}%
+                </UBadge>
+              </template>
+            </UTable>
+          </DataTableCard>
         </div>
 
-        <div class="min-w-0 flex-1">
-          <SenadoresGroupedTable
-            v-if="!provinciaFilter.length"
-            group-by="provincia"
-            :groups="groupsByProvinciaMap"
-            show-presentismo
-            :empty-message="emptyMessage"
-          />
-          <template v-else>
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div class="min-w-0 space-y-0.5">
-                <h2 class="text-lg font-semibold">
-                  {{ selectedProvinciaTitle }}
-                </h2>
-                <p
-                  v-if="provinciaFilter.length === 1"
-                  class="text-sm text-muted"
-                >
-                  {{ displayed.length }}
-                  {{ displayed.length === 1 ? "senador" : "senadores" }}
-                </p>
-              </div>
-              <ClientOnly>
-                <UFieldGroup size="sm">
-                  <UButton
-                    color="neutral"
-                    :variant="
-                      provinciasMembersLayout === 'tabla' ? 'solid' : 'outline'
-                    "
-                    icon="i-lucide-table"
-                    label="Tabla"
-                    @click="
-                      () => {
-                        provinciasMembersLayout = 'tabla';
-                      }
-                    "
-                  />
-                  <UButton
-                    color="neutral"
-                    :variant="
-                      provinciasMembersLayout === 'grid' ? 'solid' : 'outline'
-                    "
-                    icon="i-lucide-layout-grid"
-                    label="Grid"
-                    @click="
-                      () => {
-                        provinciasMembersLayout = 'grid';
-                      }
-                    "
-                  />
-                </UFieldGroup>
-                <template #fallback>
-                  <div class="h-8 w-36 animate-pulse rounded-md bg-elevated" />
-                </template>
-              </ClientOnly>
+        <SenadoresGroupedTable
+          v-else-if="vista === 'partidos'"
+          group-by="partido"
+          :groups="groupsByPartido"
+          :accent-colors="partidoColores"
+          :group-to="(g) => partidoPath(g.key)"
+          :summary="resultsSummary"
+          show-presentismo
+          :empty-message="emptyMessage"
+        />
+
+        <SenadoresGroupedTable
+          v-else-if="vista === 'bloques'"
+          group-by="bloque"
+          :groups="groupsByBloque"
+          :summary="resultsSummary"
+          show-presentismo
+          :empty-message="emptyMessage"
+        />
+
+        <div v-else-if="vista === 'provincias'" class="space-y-2">
+          <p class="text-sm text-muted">{{ resultsSummary }}</p>
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+            <div
+              class="w-full sm:w-[min(42%,28rem)] sm:shrink-0 sm:sticky sm:top-[calc(var(--ui-header-height)+1rem)] sm:self-start"
+            >
+              <AnalisisProvinciasChoroplethMap
+                :data="
+                  groupsByProvinciaMap.map((g) => ({
+                    name: g.key,
+                    value: g.senadores.length,
+                    label: g.label,
+                  }))
+                "
+                :catalog="provincias"
+                :selected="provinciaFilter"
+                members-label="senadores"
+                @select="(names) => (provinciaFilter = names)"
+              />
             </div>
 
-            <div class="space-y-8">
-              <section
-                v-for="group in displayedByProvincia"
-                :key="group.key"
-                class="space-y-3"
-              >
+            <div class="min-w-0 flex-1">
+              <SenadoresGroupedTable
+                v-if="!provinciaFilter.length"
+                group-by="provincia"
+                :groups="groupsByProvinciaMap"
+                show-presentismo
+                :empty-message="emptyMessage"
+              />
+              <template v-else>
                 <div
-                  v-if="provinciaFilter.length > 1"
-                  class="flex flex-wrap items-center justify-between gap-3"
+                  class="mb-3 flex flex-wrap items-center justify-between gap-3"
                 >
-                  <h3 class="text-base font-semibold">{{ group.label }}</h3>
-                  <UBadge variant="subtle" color="neutral">
-                    {{ group.members.length }}
-                    {{ group.members.length === 1 ? "senador" : "senadores" }}
-                  </UBadge>
-                </div>
-
-                <DataTableCard v-if="provinciasMembersLayout === 'tabla'">
-                  <UTable
-                    v-model:sorting="sorting"
-                    :data="group.members"
-                    :columns="provinciaTableColumns"
-                    :ui="{ tr: 'cursor-pointer hover:bg-elevated/50' }"
-                    :empty="emptyMessage"
-                    :on-select="onRowSelect"
-                  >
-                    <template #foto-cell="{ row }">
-                      <SenadorTableAvatar
-                        :src="(row.original as Senador).foto"
-                        :alt="(row.original as Senador).nombreCompleto"
+                  <div class="min-w-0 space-y-0.5">
+                    <h2 class="text-lg font-semibold">
+                      {{ selectedProvinciaTitle }}
+                    </h2>
+                    <p
+                      v-if="provinciaFilter.length === 1"
+                      class="text-sm text-muted"
+                    >
+                      {{ displayed.length }}
+                      {{ displayed.length === 1 ? "senador" : "senadores" }}
+                    </p>
+                  </div>
+                  <ClientOnly>
+                    <UFieldGroup size="sm">
+                      <UButton
+                        color="neutral"
+                        :variant="
+                          provinciasMembersLayout === 'tabla'
+                            ? 'solid'
+                            : 'outline'
+                        "
+                        icon="i-lucide-table"
+                        label="Tabla"
+                        @click="
+                          () => {
+                            provinciasMembersLayout = 'tabla';
+                          }
+                        "
+                      />
+                      <UButton
+                        color="neutral"
+                        :variant="
+                          provinciasMembersLayout === 'grid'
+                            ? 'solid'
+                            : 'outline'
+                        "
+                        icon="i-lucide-layout-grid"
+                        label="Grid"
+                        @click="
+                          () => {
+                            provinciasMembersLayout = 'grid';
+                          }
+                        "
+                      />
+                    </UFieldGroup>
+                    <template #fallback>
+                      <div
+                        class="h-8 w-36 animate-pulse rounded-md bg-elevated"
                       />
                     </template>
-                    <template #nombreCompleto-cell="{ row }">
-                      <NuxtLink
-                        :to="`/senadores/${(row.original as Senador).id}`"
-                        class="hover:underline"
-                        @click.stop
-                      >
-                        {{ (row.original as Senador).nombreCompleto }}
-                      </NuxtLink>
-                    </template>
-                    <template #partido-cell="{ row }">
-                      <NuxtLink
-                        v-if="partidoPath((row.original as Senador).partido)"
-                        :to="partidoPath((row.original as Senador).partido)!"
-                        class="inline-flex"
-                        @click.stop
-                      >
-                        <UBadge
-                          variant="outline"
-                          color="neutral"
-                          class="w-[max-content] max-w-32 whitespace-break-spaces hover:bg-elevated"
-                        >
-                          {{ (row.original as Senador).partido }}
-                        </UBadge>
-                      </NuxtLink>
-                      <UBadge
-                        v-else
-                        variant="outline"
-                        color="neutral"
-                        class="w-[max-content] max-w-32 whitespace-break-spaces"
-                      >
-                        {{ (row.original as Senador).partido || "—" }}
-                      </UBadge>
-                    </template>
-                    <template #inicio-cell="{ row }">
-                      <span>{{
-                        formatDate(
-                          (row.original as Senador).periodoLegal?.inicio,
-                        )
-                      }}</span>
-                    </template>
-                    <template #fin-cell="{ row }">
-                      <span>{{
-                        formatDate((row.original as Senador).periodoLegal?.fin)
-                      }}</span>
-                    </template>
-                    <template #viajesUltimos12Meses-cell="{ row }">
-                      <NuxtLink
-                        :to="`/senadores/${(row.original as Senador).id}/viajes`"
-                        class="tabular-nums hover:underline"
-                        title="Viajes 12m"
-                        @click.stop
-                      >
-                        {{
-                          (row.original as Senador).viajesUltimos12Meses ?? 0
-                        }}
-                      </NuxtLink>
-                    </template>
-                    <template #presentismo-cell="{ row }">
-                      <UBadge
-                        :color="
-                          ((row.original as Senador).estadisticas
-                            ?.presentismo || 0) > 80
-                            ? 'success'
-                            : 'error'
-                        "
-                        variant="soft"
-                      >
-                        {{
-                          (row.original as Senador).estadisticas?.presentismo ??
-                          0
-                        }}%
-                      </UBadge>
-                    </template>
-                  </UTable>
-                </DataTableCard>
+                  </ClientOnly>
+                </div>
 
-                <UCard v-else>
-                  <SenadorAvatarGrid
-                    :senadores="group.members"
-                    grid-class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 justify-items-center"
-                  />
-                </UCard>
-              </section>
+                <div class="space-y-8">
+                  <section
+                    v-for="group in displayedByProvincia"
+                    :key="group.key"
+                    class="space-y-3"
+                  >
+                    <div
+                      v-if="provinciaFilter.length > 1"
+                      class="flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <h3 class="text-base font-semibold">{{ group.label }}</h3>
+                      <UBadge variant="subtle" color="neutral">
+                        {{ group.members.length }}
+                        {{
+                          group.members.length === 1 ? "senador" : "senadores"
+                        }}
+                      </UBadge>
+                    </div>
+
+                    <DataTableCard v-if="provinciasMembersLayout === 'tabla'">
+                      <UTable
+                        v-model:sorting="sorting"
+                        :data="group.members"
+                        :columns="provinciaTableColumns"
+                        :ui="{ tr: 'cursor-pointer hover:bg-elevated/50' }"
+                        :empty="emptyMessage"
+                        :on-select="onRowSelect"
+                      >
+                        <template #foto-cell="{ row }">
+                          <SenadorTableAvatar
+                            :src="(row.original as Senador).foto"
+                            :alt="(row.original as Senador).nombreCompleto"
+                          />
+                        </template>
+                        <template #nombreCompleto-cell="{ row }">
+                          <NuxtLink
+                            :to="`/senadores/${(row.original as Senador).id}`"
+                            class="hover:underline"
+                            @click.stop
+                          >
+                            {{ (row.original as Senador).nombreCompleto }}
+                          </NuxtLink>
+                        </template>
+                        <template #partido-cell="{ row }">
+                          <NuxtLink
+                            v-if="
+                              partidoPath((row.original as Senador).partido)
+                            "
+                            :to="
+                              partidoPath((row.original as Senador).partido)!
+                            "
+                            class="inline-flex"
+                            @click.stop
+                          >
+                            <UBadge
+                              variant="outline"
+                              color="neutral"
+                              class="w-[max-content] max-w-32 whitespace-break-spaces hover:bg-elevated"
+                            >
+                              {{ (row.original as Senador).partido }}
+                            </UBadge>
+                          </NuxtLink>
+                          <UBadge
+                            v-else
+                            variant="outline"
+                            color="neutral"
+                            class="w-[max-content] max-w-32 whitespace-break-spaces"
+                          >
+                            {{ (row.original as Senador).partido || "—" }}
+                          </UBadge>
+                        </template>
+                        <template #inicio-cell="{ row }">
+                          <span>{{
+                            formatDate(
+                              (row.original as Senador).periodoLegal?.inicio,
+                            )
+                          }}</span>
+                        </template>
+                        <template #fin-cell="{ row }">
+                          <span>{{
+                            formatDate(
+                              (row.original as Senador).periodoLegal?.fin,
+                            )
+                          }}</span>
+                        </template>
+                        <template #viajesUltimos12Meses-cell="{ row }">
+                          <NuxtLink
+                            :to="`/senadores/${(row.original as Senador).id}/viajes`"
+                            class="tabular-nums hover:underline"
+                            title="Viajes 12m"
+                            @click.stop
+                          >
+                            {{
+                              (row.original as Senador).viajesUltimos12Meses ??
+                              0
+                            }}
+                          </NuxtLink>
+                        </template>
+                        <template #presentismo-cell="{ row }">
+                          <UBadge
+                            :color="
+                              ((row.original as Senador).estadisticas
+                                ?.presentismo || 0) > 80
+                                ? 'success'
+                                : 'error'
+                            "
+                            variant="soft"
+                          >
+                            {{
+                              (row.original as Senador).estadisticas
+                                ?.presentismo ?? 0
+                            }}%
+                          </UBadge>
+                        </template>
+                      </UTable>
+                    </DataTableCard>
+
+                    <UCard v-else>
+                      <SenadorAvatarGrid
+                        :senadores="group.members"
+                        grid-class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 justify-items-center"
+                      />
+                    </UCard>
+                  </section>
+                </div>
+              </template>
             </div>
-          </template>
+          </div>
         </div>
-      </div>
-    </template>
+      </template>
+    </div>
   </div>
 </template>

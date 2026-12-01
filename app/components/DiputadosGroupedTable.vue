@@ -26,6 +26,8 @@ const props = withDefaults(
     showTipoVoto?: boolean;
     /** Columna Viajes 12m en anidada. */
     showViajes?: boolean;
+    /** Texto resumen alineado a la izquierda de los botones expandir/colapsar. */
+    summary?: string;
     emptyMessage?: string;
   }>(),
   {
@@ -253,27 +255,30 @@ function hrefForGroup(group: DiputadosGroupedTableRow) {
 <template>
   <div class="min-w-0 space-y-2">
     <div
-      v-if="rows.length"
-      class="flex flex-wrap items-center justify-end gap-1"
+      v-if="summary || rows.length"
+      class="flex flex-wrap items-center justify-between gap-2"
     >
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        icon="i-lucide-unfold-vertical"
-        label="Expandir todo"
-        :disabled="allExpanded"
-        @click="expandAll"
-      />
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        icon="i-lucide-fold-vertical"
-        label="Colapsar todo"
-        :disabled="noneExpanded"
-        @click="collapseAll"
-      />
+      <p v-if="summary" class="text-sm text-muted">{{ summary }}</p>
+      <div v-if="rows.length" class="ml-auto flex flex-wrap items-center gap-1">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          icon="i-lucide-unfold-vertical"
+          label="Expandir todo"
+          :disabled="allExpanded"
+          @click="expandAll"
+        />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          icon="i-lucide-fold-vertical"
+          label="Colapsar todo"
+          :disabled="noneExpanded"
+          @click="collapseAll"
+        />
+      </div>
     </div>
 
     <DataTableCard :scrollable="false">

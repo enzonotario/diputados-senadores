@@ -81,7 +81,7 @@ export default defineNuxtPlugin(() => {
     script: [
       {
         key: "opina-widget",
-        src: `${base}/widget.js?v=prompt1`,
+        src: `${base}/widget.js?v=dark1`,
         defer: true,
         tagPosition: "bodyClose",
         "data-key": key,

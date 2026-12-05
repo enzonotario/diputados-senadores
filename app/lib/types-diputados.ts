@@ -29,6 +29,11 @@ export interface Diputado {
   foto: string;
   /** Banca física en el recinto HCDN (0–256). */
   banca?: number | null;
+  /**
+   * IDs HCDN de mandatos anteriores (reelección). La HCDN asigna un ID nuevo
+   * por inscripción; `id` es el canónico (mandato más reciente).
+   */
+  idsAnteriores?: string[];
   /** Tramos nacionales en los últimos 12 meses (HCDN). */
   viajesUltimos12Meses?: number;
   estadisticas?: {

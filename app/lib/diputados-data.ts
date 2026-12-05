@@ -16,6 +16,11 @@ import { bancaDeVotoEnActa, resolveActaBancasModo } from "../utils/actaBancas";
 import recintoAsignacion from "../data/diputados-recinto-asignacion.json";
 
 import { createSingleflight } from "./singleflight";
+import {
+  applyDiputadoIdAliases,
+  buildDiputadoIdAliasesFromRaw,
+  resolveDiputadoCanonicalId,
+} from "../utils/diputadoIdAliases";
 
 function slug(value: string) {
   return slugify(value || "", { lower: true, strict: true, trim: true });
@@ -61,6 +66,7 @@ function getApiOrigin() {
 }
 
 const _diputadosRaw = createSingleflight<any[]>();
+const _diputadosIdAliases = createSingleflight<Record<string, string>>();
 const _diputados = createSingleflight<Diputado[]>();
 const _actas = createSingleflight<Acta[]>();
 const _diputadosConActas = createSingleflight<Diputado[]>();
@@ -97,6 +103,7 @@ function assertServerData() {
 /** Limpia caches en memoria. */
 export function clearDiputadosDataCache() {
   _diputadosRaw.clear();
+  _diputadosIdAliases.clear();
   _diputados.clear();
   _actas.clear();
   _diputadosConActas.clear();
@@ -121,6 +128,29 @@ function maxByPeriod(a: any, b: any) {
   if (aMandato !== bMandato) return bMandato - aMandato;
 
   return String(a?.id || "").localeCompare(String(b?.id || ""));
+}
+
+/**
+ * Mapa idHistórico → idCanónico (reelecciones HCDN).
+ * Combina heurística local sobre el dump + `/v1/diputados/id-aliases` si existe.
+ */
+export async function getDiputadosIdAliases(): Promise<Record<string, string>> {
+  return _diputadosIdAliases.get(async () => {
+    const raw = await getDiputadosRaw();
+    const fromRaw = buildDiputadoIdAliasesFromRaw(raw);
+    try {
+      const origin = getApiOrigin();
+      const fromApi = await $fetch<Record<string, string>>(
+        `${origin}/v1/diputados/id-aliases`,
+      );
+      if (fromApi && typeof fromApi === "object") {
+        return { ...fromRaw, ...fromApi };
+      }
+    } catch {
+      // Endpoint nuevo: ok si aún no está en prod.
+    }
+    return fromRaw;
+  });
 }
 
 /** Todas las filas de la API (varios mandatos / bloques por id si existen). */
@@ -179,18 +209,31 @@ async function getRecintoBancaById(): Promise<Record<string, number>> {
 
 export async function getDiputados(): Promise<Diputado[]> {
   return _diputados.get(async () => {
-    const raw = await getDiputadosRaw();
+    const [raw, aliases] = await Promise.all([
+      getDiputadosRaw(),
+      getDiputadosIdAliases(),
+    ]);
+
+    // Reelecciones con IDs HCDN distintos → una sola persona (id canónico).
+    const unified = applyDiputadoIdAliases(raw, aliases);
 
     const byId = new Map<string, any>();
-    [...raw].sort(maxByPeriod).forEach((d) => {
+    [...unified].sort(maxByPeriod).forEach((d) => {
       const id = String(d.id);
       if (!byId.has(id)) byId.set(id, d);
     });
 
-    const [conteo, bancaMap] = await Promise.all([
+    const [conteoRaw, bancaMap] = await Promise.all([
       getViajesConteo12mByDiputadoId(),
       getRecintoBancaById(),
     ]);
+
+    // Sumar conteos indexados a ids históricos bajo el canónico.
+    const conteo: Record<string, number> = {};
+    for (const [cid, value] of Object.entries(conteoRaw)) {
+      const canonical = resolveDiputadoCanonicalId(cid, aliases);
+      conteo[canonical] = (conteo[canonical] || 0) + Number(value || 0);
+    }
 
     return Array.from(byId.values())
       .sort((a, b) => String(a.id).localeCompare(String(b.id)))
@@ -354,8 +397,12 @@ export async function getDiputadosConActas(): Promise<Diputado[]> {
 export async function getDiputadoConActasById(
   id: string,
 ): Promise<Diputado | null> {
-  const list = await getDiputadosConActas();
-  return list.find((d) => d.id === id) || null;
+  const [list, aliases] = await Promise.all([
+    getDiputadosConActas(),
+    getDiputadosIdAliases(),
+  ]);
+  const canonical = resolveDiputadoCanonicalId(id, aliases);
+  return list.find((d) => d.id === canonical) || null;
 }
 
 export async function getActaWithDiputadosById(
@@ -1047,7 +1094,8 @@ export async function getDiputadoViajes(
   id: string,
 ): Promise<import("./types").DiputadoViajes> {
   assertServerData();
-  const key = String(id || "").trim();
+  const aliases = await getDiputadosIdAliases();
+  const key = resolveDiputadoCanonicalId(String(id || "").trim(), aliases);
   if (!key) {
     return { diputadoId: "", nacionales: [] };
   }
@@ -1082,7 +1130,8 @@ export async function getDiputadoMisiones(
   id: string,
 ): Promise<import("./types").DiputadoMisiones> {
   assertServerData();
-  const key = String(id || "").trim();
+  const aliases = await getDiputadosIdAliases();
+  const key = resolveDiputadoCanonicalId(String(id || "").trim(), aliases);
   if (!key) {
     return { diputadoId: "", misiones: [] };
   }

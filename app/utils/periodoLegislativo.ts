@@ -476,6 +476,40 @@ export function memberOverlapsDateRange(
   return rangesOverlap(mStart, mEnd, pStart, pEnd);
 }
 
+/**
+ * Fecha de referencia para la composición de un período:
+ * hoy si el período sigue abierto; si no, el último día del período.
+ */
+export function periodAsOfFecha(
+  info: Pick<PeriodoInfo, "minFecha" | "maxFecha">,
+  now = new Date(),
+): string {
+  const today = toIsoDateAr(now.toISOString()) || info.maxFecha;
+  return today < info.maxFecha ? today : info.maxFecha;
+}
+
+/**
+ * ¿El miembro estaba en el cargo en `asOfFecha` (YYYY-MM-DD)?
+ * El cese es exclusivo (alineado a `isDiputadoActivo`: `ceseFecha > now`).
+ */
+export function memberActiveOnFecha(
+  member: {
+    periodoMandato?: DateRange | null;
+    ceseFecha?: string | null;
+    periodoReal?: DateRange | null;
+    periodoLegal?: DateRange | null;
+  },
+  asOfFecha: string,
+): boolean {
+  const { inicio, fin } = memberMandatoRange(member);
+  const mStart = parseMs(inicio);
+  if (mStart == null) return false;
+  const mEnd = parseMs(fin) ?? parseMs("9999-12-31")!;
+  const asOf = parseMs(asOfFecha);
+  if (asOf == null) return false;
+  return mStart <= asOf && asOf < mEnd;
+}
+
 function memberMatchesSinglePeriodo(
   member: {
     periodoMandato?: DateRange | null;
@@ -495,7 +529,9 @@ function memberMatchesSinglePeriodo(
   }
   const info = findPeriodo(catalog, periodoKey);
   if (!info) return false;
-  return memberOverlapsDateRange(member, info.minFecha, info.maxFecha);
+  // Composición al cierre (o hoy si sigue abierto): un cese mid-period
+  // (p. ej. Ravier 28/11 dentro del 144) no debe inflar el conteo del bloque.
+  return memberActiveOnFecha(member, periodAsOfFecha(info));
 }
 
 /**
@@ -647,7 +683,7 @@ export function periodosWithMemberCounts<T extends MemberPeriodoLike>(
       ).length;
     } else {
       membersCount = members.filter((m) =>
-        memberOverlapsDateRange(m, p.minFecha, p.maxFecha),
+        memberActiveOnFecha(m, periodAsOfFecha(p)),
       ).length;
     }
     return {

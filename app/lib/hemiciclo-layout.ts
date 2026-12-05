@@ -263,18 +263,22 @@ function seatsPerRow(g: Geom, total: number): number[] {
 /**
  * Asigna bancas por ángulo (izq→der) y colorea por grupos en ese orden
  * (mismo criterio visual que el hemiciclo de la UI).
+ *
+ * Con `presidentColor`, agrega el podio abajo-centro (mismo criterio que
+ * `HemicicloChart` cuando no hay layout recinto).
  */
 export function layoutOgHemiciclo(
   groups: OgHemicicloGroup[],
+  opts?: { presidentColor?: string | null },
 ): OgHemicicloLayout | null {
   const colors: string[] = [];
   for (const g of groups) {
     for (let i = 0; i < g.count; i++) colors.push(g.color);
   }
   const n = colors.length;
-  if (!n) return null;
+  if (!n && !opts?.presidentColor) return null;
 
-  const g = computeGeom(n);
+  const g = computeGeom(Math.max(1, n));
   const counts = seatsPerRow(g, n);
   const radii = rowRadii(g);
 
@@ -297,6 +301,16 @@ export function layoutOgHemiciclo(
     r: g.dotR,
     color: colors[i] ?? "#6b7280",
   }));
+
+  if (opts?.presidentColor) {
+    const r = Math.round(g.dotR * 1.2 * 10) / 10;
+    seats.push({
+      x: Math.round(g.cx * 10) / 10,
+      y: Math.round((g.cy - r * 1.55) * 10) / 10,
+      r,
+      color: opts.presidentColor,
+    });
+  }
 
   return { width: g.W, height: g.H, seats };
 }

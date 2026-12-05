@@ -7,6 +7,7 @@ import {
 } from "../../app/lib/diputados-data";
 import {
   getPartidoBySlug,
+  getPresidencia,
   getSenadoresPorPartidos,
 } from "../../app/lib/senadores-data";
 import { layoutOgHemiciclo } from "../../app/lib/hemiciclo-layout";
@@ -43,7 +44,19 @@ const PHOTO_MAX_BYTES = 512 * 1024;
 /** Prerender waits for photos; runtime never does. */
 const PRERENDER_WAIT_MS = 30_000;
 
-type SeatMember = { photo: string; color: string; banca?: number | null };
+type SeatMember = {
+  photo: string;
+  color: string;
+  banca?: number | null;
+  /** Id de legislador (para sacar del arco a quien preside). */
+  id?: string;
+};
+
+type SeatLoad = {
+  members: SeatMember[];
+  /** Podio abajo-centro (senadores home; diputados usa banca 0 del recinto). */
+  president: SeatMember | null;
+};
 
 type CompositeState = {
   photos?: Buffer;
@@ -86,7 +99,7 @@ function stateFor(key: string): CompositeState {
 async function loadGroupMembers(
   chamber: ChamberId,
   slug: string,
-): Promise<SeatMember[]> {
+): Promise<SeatLoad> {
   const group =
     chamber === "diputados"
       ? await getBloqueBySlug(slug).then(
@@ -96,6 +109,7 @@ async function loadGroupMembers(
               members: b.activos.map((d) => ({
                 sortKey: `${d.apellido} ${d.nombre}`,
                 photo: d.foto || "",
+                id: d.id,
               })),
             },
         )
@@ -106,43 +120,46 @@ async function loadGroupMembers(
               members: p.activos.map((s) => ({
                 sortKey: s.nombreCompleto || s.nombre || "",
                 photo: s.foto || "",
+                id: s.id,
               })),
             },
         );
-  if (!group) return [];
-  return group.members
-    .sort((a, b) => a.sortKey.localeCompare(b.sortKey, "es"))
-    .map((m) => ({ photo: m.photo, color: group.color || "#6b7280" }));
+  if (!group) return { members: [], president: null };
+  return {
+    members: group.members
+      .sort((a, b) => a.sortKey.localeCompare(b.sortKey, "es"))
+      .map((m) => ({
+        photo: m.photo,
+        color: group.color || "#6b7280",
+        id: m.id,
+      })),
+    president: null,
+  };
 }
 
 async function loadSeatMembers(
   chamber: ChamberId,
   groupSlug?: string,
-): Promise<SeatMember[]> {
+): Promise<SeatLoad> {
   if (groupSlug) return loadGroupMembers(chamber, groupSlug);
   if (chamber === "diputados") {
     const recinto = await loadRecintoMembers();
-    if (useRecinto(recinto)) return recinto;
+    if (useRecinto(recinto)) return { members: recinto, president: null };
   }
-  const rows =
-    chamber === "diputados"
-      ? await getDiputadosPorBloques().then(({ diputados, bloqueColores }) =>
-          diputados.map((d) => ({
-            group: d.bloque || "",
-            sortKey: `${d.apellido} ${d.nombre}`,
-            photo: d.foto || "",
-            banca: d.banca ?? null,
-            colors: bloqueColores,
-          })),
-        )
-      : await getSenadoresPorPartidos().then(({ senadores, partidoColores }) =>
-          senadores.map((s) => ({
-            group: s.partido || "",
-            sortKey: s.nombreCompleto || s.nombre || "",
-            photo: s.foto || "",
-            colors: partidoColores,
-          })),
-        );
+  if (chamber === "senadores") {
+    return loadSenadoMembersWithPresident();
+  }
+  const rows = await getDiputadosPorBloques().then(
+    ({ diputados, bloqueColores }) =>
+      diputados.map((d) => ({
+        id: d.id,
+        group: d.bloque || "",
+        sortKey: `${d.apellido} ${d.nombre}`,
+        photo: d.foto || "",
+        banca: d.banca ?? null,
+        colors: bloqueColores,
+      })),
+  );
 
   const colors = rows[0]?.colors || {};
   // Same group order as the hemiciclo prop (size desc, name asc).
@@ -152,7 +169,52 @@ async function loadSeatMembers(
     counts.set(key, (counts.get(key) || 0) + 1);
   }
   const groupKey = (g: string) => g.trim() || "Sin grupo";
-  return [...rows]
+  return {
+    members: [...rows]
+      .sort((a, b) => {
+        const ga = groupKey(a.group);
+        const gb = groupKey(b.group);
+        if (ga !== gb) {
+          return (
+            (counts.get(gb) || 0) - (counts.get(ga) || 0) ||
+            ga.localeCompare(gb, "es")
+          );
+        }
+        return a.sortKey.localeCompare(b.sortKey, "es");
+      })
+      .map((r) => ({
+        id: r.id,
+        photo: r.photo,
+        color: colors[groupKey(r.group)] || colors[r.group] || "#6b7280",
+        banca: r.banca ?? null,
+      })),
+    president: null,
+  };
+}
+
+/**
+ * Senadores home: bancas por partido + presidente del Senado en el podio
+ * (abajo-centro), igual que `SenadoresHome` / `HemicicloChart`.
+ */
+async function loadSenadoMembersWithPresident(): Promise<SeatLoad> {
+  const [{ senadores, partidoColores }, presidencia] = await Promise.all([
+    getSenadoresPorPartidos(),
+    getPresidencia(),
+  ]);
+
+  const rows = senadores.map((s) => ({
+    id: s.id,
+    group: s.partido || "",
+    sortKey: s.nombreCompleto || s.nombre || "",
+    photo: s.foto || "",
+  }));
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const key = r.group.trim() || "Sin grupo";
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const groupKey = (g: string) => g.trim() || "Sin grupo";
+  let members: SeatMember[] = [...rows]
     .sort((a, b) => {
       const ga = groupKey(a.group);
       const gb = groupKey(b.group);
@@ -165,10 +227,27 @@ async function loadSeatMembers(
       return a.sortKey.localeCompare(b.sortKey, "es");
     })
     .map((r) => ({
+      id: r.id,
       photo: r.photo,
-      color: colors[groupKey(r.group)] || colors[r.group] || "#6b7280",
-      banca: "banca" in r ? (r.banca as number | null) : null,
+      color: partidoColores[groupKey(r.group)] || partidoColores[r.group] || "#6b7280",
     }));
+
+  const nombre = String(presidencia?.nombre || "").trim();
+  if (!nombre) return { members, president: null };
+
+  const matched = matchMemberByPresidenteNombre(senadores, nombre);
+  const president: SeatMember = {
+    id: matched?.id || "__presidente__",
+    photo: String(presidencia?.foto || matched?.foto || "").trim(),
+    color: getVotoTipoConfig("presidente").color,
+  };
+
+  // Quien preside deja vacante su banca del arco (mismo criterio que la UI).
+  if (matched?.id) {
+    members = members.filter((m) => m.id !== matched.id);
+  }
+
+  return { members, president };
 }
 
 /**
@@ -320,12 +399,14 @@ function hemicicloSeats(
   members: SeatMember[],
   W: number,
   H: number,
-): PixelSeat[] {
+  president?: SeatMember | null,
+): { seats: PixelSeat[]; members: SeatMember[] } {
   // One group per seat keeps the member order (already grouped by politics).
   const layout = layoutOgHemiciclo(
     members.map((m) => ({ count: 1, color: m.color })),
+    president ? { presidentColor: president.color } : undefined,
   );
-  if (!layout) return [];
+  if (!layout) return { seats: [], members: [] };
   // Fit the seats' bounding box (the geometry viewBox has slack on top).
   let minX = Infinity;
   let minY = Infinity;
@@ -340,12 +421,14 @@ function hemicicloSeats(
   const k = Math.min(W / (maxX - minX), H / (maxY - minY));
   const offsetX = (W - (maxX - minX) * k) / 2 - minX * k;
   const offsetY = H - (maxY - minY) * k - minY * k;
-  return layout.seats.map((seat) => ({
+  const seats = layout.seats.map((seat) => ({
     x: offsetX + seat.x * k,
     y: offsetY + seat.y * k,
     r: seat.r * k,
     color: seat.color,
   }));
+  const outMembers = president ? [...members, president] : members;
+  return { seats, members: outMembers };
 }
 
 /**
@@ -385,6 +468,7 @@ async function renderComposite(
   members: SeatMember[],
   photos: Map<string, Uint8Array> | null,
   grid = false,
+  president: SeatMember | null = null,
 ): Promise<Buffer | null> {
   const W = OG_HEMICICLO_PHOTOS_SIZE.width * DPR;
   const H = OG_HEMICICLO_PHOTOS_SIZE.height * DPR;
@@ -393,11 +477,12 @@ async function renderComposite(
     const placed = recintoSeats(members, W, H);
     pixelSeats = placed.seats;
     members = placed.members;
+  } else if (grid && members.length <= GRID_MAX_MEMBERS) {
+    pixelSeats = gridSeats(members, W, H);
   } else {
-    pixelSeats =
-      grid && members.length <= GRID_MAX_MEMBERS
-        ? gridSeats(members, W, H)
-        : hemicicloSeats(members, W, H);
+    const placed = hemicicloSeats(members, W, H, president);
+    pixelSeats = placed.seats;
+    members = placed.members;
   }
   if (!pixelSeats.length) return null;
 
@@ -466,9 +551,12 @@ async function buildPhotos(
   chamber: ChamberId,
   groupSlug?: string,
 ): Promise<Buffer | null> {
-  const members = await loadSeatMembers(chamber, groupSlug);
-  const photos = await fetchPhotos(members.map((m) => m.photo));
-  return renderComposite(members, photos, Boolean(groupSlug));
+  const { members, president } = await loadSeatMembers(chamber, groupSlug);
+  const photos = await fetchPhotos([
+    ...members.map((m) => m.photo),
+    ...(president?.photo ? [president.photo] : []),
+  ]);
+  return renderComposite(members, photos, Boolean(groupSlug), president);
 }
 
 function startPhotoBuild(
@@ -503,8 +591,13 @@ async function getDots(
   groupSlug?: string,
 ): Promise<Buffer | null> {
   if (s.dots) return s.dots;
-  const members = await loadSeatMembers(chamber, groupSlug);
-  const buf = await renderComposite(members, null, Boolean(groupSlug));
+  const { members, president } = await loadSeatMembers(chamber, groupSlug);
+  const buf = await renderComposite(
+    members,
+    null,
+    Boolean(groupSlug),
+    president,
+  );
   if (buf) s.dots = buf;
   return buf;
 }

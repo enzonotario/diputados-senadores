@@ -2,10 +2,6 @@
 import type { Diputado } from "@/lib/types-diputados";
 import { getBloqueColores } from "@/lib/diputados-data";
 import {
-  encodeOgHemiciclo,
-  groupsForOgHemiciclo,
-} from "@/lib/hemiciclo-layout";
-import {
   filterActasByPeriodo,
   filterMembersByPeriodo,
   recentPeriodoKeys,
@@ -121,21 +117,17 @@ const actasOverview = computed(() =>
   ),
 );
 
-useChamberSeo(() => {
-  const groups = groupsForOgHemiciclo(
-    diputadosInPeriodo.value.map((d) => ({ group: d.bloque })),
-    bloqueColores.value,
-  );
-  return {
-    title: "Cómo votan los diputados",
-    description:
-      "Actas, hemiciclo y perfiles: mirá cómo votó cada diputado en cada proyecto de ley de la Cámara de Diputados.",
-    og: {
-      kind: "home",
-      eyebrow: "diputados",
-      hemiciclo: encodeOgHemiciclo(groups),
-    },
-  };
+// OG home: `kind: home` ya pide `/api/og/hemiciclo/:chamber` (fotos).
+// No meter `hemiciclo` encodeado en props — alarga la URL y empujaba a
+// `/_og/s/o_*` (hash) que en runtime da 403.
+useChamberSeo({
+  title: "Cómo votan los diputados",
+  description:
+    "Actas, hemiciclo y perfiles: mirá cómo votó cada diputado en cada proyecto de ley de la Cámara de Diputados.",
+  og: {
+    kind: "home",
+    eyebrow: "diputados",
+  },
 });
 
 const actasRecientes = computed(() => {

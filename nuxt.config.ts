@@ -192,6 +192,16 @@ export default defineNuxtConfig({
     security: {
       maxDimension: 2400,
       maxDpr: 2,
+      // Páginas hybrid-SSG (/, /actas, listados) con props largas caen en
+      // `/_og/s/o_*.png` (hash mode). Eso solo sirve durante el prerender: en
+      // runtime el handler exige firma → 403 y Slack/X/FB sin imagen.
+      // `strict` + secret → URLs `/_og/d/…,s_…` firmadas también en el HTML
+      // prerenderizado. Secret estable (no auto por build) para rolling Coolify.
+      // Override: NUXT_OG_IMAGE_SECRET.
+      strict: true,
+      secret:
+        process.env.NUXT_OG_IMAGE_SECRET ||
+        "230d365c3b83b4ec596da3441fea0ca21398c6bb4101804466ef62de834690c4",
     },
   },
 

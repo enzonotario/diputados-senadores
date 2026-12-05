@@ -2,10 +2,6 @@
 import type { Senador } from "@/lib/types";
 import { getPartidoColores } from "@/lib/senadores-data";
 import {
-  encodeOgHemiciclo,
-  groupsForOgHemiciclo,
-} from "@/lib/hemiciclo-layout";
-import {
   filterActasByPeriodo,
   filterMembersByPeriodo,
   formatPeriodoLabel,
@@ -182,21 +178,15 @@ const actasOverview = computed(() =>
   ),
 );
 
-useChamberSeo(() => {
-  const groups = groupsForOgHemiciclo(
-    senadoresInPeriodo.value.map((s) => ({ group: s.partido })),
-    partidoColores.value,
-  );
-  return {
-    title: "Cómo votan los senadores",
-    description:
-      "Actas, hemiciclo y perfiles: mirá cómo votó cada senador en cada proyecto de ley del Senado de la Nación.",
-    og: {
-      kind: "home",
-      eyebrow: "senadores",
-      hemiciclo: encodeOgHemiciclo(groups),
-    },
-  };
+// OG home: hemiciclo con fotos vía `/api/og/hemiciclo/:chamber` (ver Chamber.takumi).
+useChamberSeo({
+  title: "Cómo votan los senadores",
+  description:
+    "Actas, hemiciclo y perfiles: mirá cómo votó cada senador en cada proyecto de ley del Senado de la Nación.",
+  og: {
+    kind: "home",
+    eyebrow: "senadores",
+  },
 });
 
 const actasRecientes = computed(() => {

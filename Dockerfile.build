@@ -17,8 +17,11 @@ COPY . .
 
 ARG NODE_MAX_OLD_SPACE_SIZE=6144
 ARG NUXT_PUBLIC_DEFAULT_CHAMBER=senadores
+# Firma OG estable en build (prerender) y runtime. Override Coolify/GHA con el mismo valor.
+ARG NUXT_OG_IMAGE_SECRET=
 ENV DOCKER_BUILD=1
 ENV NUXT_PUBLIC_DEFAULT_CHAMBER=${NUXT_PUBLIC_DEFAULT_CHAMBER}
+ENV NUXT_OG_IMAGE_SECRET=${NUXT_OG_IMAGE_SECRET}
 ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}
 # Nitro tracea @takumi-rs/core pero no el optionalDependency nativo → /_og 500
 # "Cannot find module '@takumi-rs/core-linux-x64-gnu/...'". Copiamos el binding
@@ -38,10 +41,12 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 ARG NUXT_PUBLIC_DEFAULT_CHAMBER=senadores
+ARG NUXT_OG_IMAGE_SECRET=
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV NUXT_PUBLIC_DEFAULT_CHAMBER=${NUXT_PUBLIC_DEFAULT_CHAMBER}
+ENV NUXT_OG_IMAGE_SECRET=${NUXT_OG_IMAGE_SECRET}
 ENV NODE_OPTIONS=--max-old-space-size=1536
 
 COPY --from=build /app/.output ./.output

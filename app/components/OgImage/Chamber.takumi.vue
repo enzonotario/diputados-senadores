@@ -138,9 +138,43 @@ const summaryRows = (summaryData?.rows || []).slice(0, 3).map((row) => ({
 const summaryHero = summaryData?.kpis[0] || null;
 const summaryKpis = (summaryData?.kpis || []).slice(1, 4);
 
+/**
+ * Allowed remote hosts for OG `<img>` sources. nuxt-og-image fetches every
+ * image server-side to inline it, so an attacker-controlled src is an SSRF
+ * primitive. URL signing is the main guard; this is defense in depth in case
+ * the signing secret ever leaks. The module's own isBlockedUrl only checks
+ * literal private IPs (bypassable via DNS such as `*.nip.io`), so we restrict
+ * to an explicit allowlist instead.
+ */
+const OG_IMAGE_HOSTS = new Set([
+  "api.argentinadatos.com",
+  "pub-4c226c54890240cca628798756d01e0d.r2.dev",
+]);
+
+/** Keep only same-origin relative paths or https URLs on the allowed hosts. */
+function sanitizeImageSrc(raw: string): string {
+  const src = (raw || "").trim();
+  if (!src) return "";
+  // Relative path served by our own origin ("/..."), not protocol-relative.
+  if (src.startsWith("/") && !src.startsWith("//")) return src;
+  try {
+    const u = new URL(src);
+    if (
+      u.protocol === "https:" &&
+      OG_IMAGE_HOSTS.has(u.hostname.toLowerCase())
+    ) {
+      return src;
+    }
+  } catch {
+    // Not a valid absolute URL: fall through and drop it.
+  }
+  return "";
+}
+
 const resolvedLogo = computed(() => {
-  const explicit = (props.logoSrc || "").trim();
-  if (explicit) return explicit;
+  // The logo is always one of our bundled assets; never allow a remote URL.
+  const explicit = sanitizeImageSrc(props.logoSrc);
+  if (explicit.startsWith("/assets/")) return explicit;
   const brand = (props.brand || "").toLowerCase();
   if (brand.includes("diput")) return "/assets/diputados.png";
   if (brand.includes("congreso") || brand.includes("argentina")) {
@@ -149,7 +183,7 @@ const resolvedLogo = computed(() => {
   return "/assets/senado.png";
 });
 
-const resolvedPhoto = computed(() => (props.photoSrc || "").trim());
+const resolvedPhoto = computed(() => sanitizeImageSrc(props.photoSrc));
 
 /**
  * Home: hemiciclo with every legislator's photo, pre-rendered server-side

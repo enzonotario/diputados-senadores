@@ -14,6 +14,16 @@ const siteConfig = SITES[defaultSite];
 const revalidateSecret = process.env.NUXT_REVALIDATE_SECRET || "";
 
 /**
+ * OG URL signing secret. Never commit a real value: the repo and the GHCR
+ * image are public. Build (prerender) gets it via a BuildKit secret mount;
+ * runtime gets it from the Coolify env. Dev falls back to a throwaway value.
+ * A production build without it fails (`security.strict` requires a secret).
+ */
+const ogImageSecret =
+  process.env.NUXT_OG_IMAGE_SECRET ||
+  (process.env.NODE_ENV === "production" ? "" : "dev-only-insecure-og-secret");
+
+/**
  * Nitro `node-server` (Coolify / Docker).
  * Hybrid SSG: una imagen por sitio (DEFAULT_CHAMBER=diputados|senadores|congreso).
  * Cámaras: índices + activos + actas ≤4a. Congreso: solo `/`.
@@ -85,6 +95,19 @@ export default defineNuxtConfig({
   },
 
   hooks: {
+    // nuxt-og-image bakes the resolved secret into runtimeConfig, which ends up
+    // in `.output` (public image). Blank it: nitro re-applies
+    // NUXT_OG_IMAGE_SECRET → `ogImage.secret` from env at prerender and runtime,
+    // and the module prefers that override.
+    "nitro:config"(nitroConfig) {
+      if (nitroConfig.dev) return;
+      const rc = nitroConfig.runtimeConfig as
+        | Record<string, { secret?: string; security?: { secret?: string } }>
+        | undefined;
+      if (rc?.ogImage) rc.ogImage.secret = "";
+      if (rc?.["nuxt-og-image"]?.security)
+        rc["nuxt-og-image"].security.secret = "";
+    },
     async "prerender:routes"(ctx) {
       const routes = await collectSitePrerenderRoutes(defaultSite);
       for (const route of routes) {
@@ -197,11 +220,9 @@ export default defineNuxtConfig({
       // runtime el handler exige firma → 403 y Slack/X/FB sin imagen.
       // `strict` + secret → URLs `/_og/d/…,s_…` firmadas también en el HTML
       // prerenderizado. Secret estable (no auto por build) para rolling Coolify.
-      // Override: NUXT_OG_IMAGE_SECRET.
+      // Fuente: NUXT_OG_IMAGE_SECRET (ver `ogImageSecret` arriba).
       strict: true,
-      secret:
-        process.env.NUXT_OG_IMAGE_SECRET ||
-        "230d365c3b83b4ec596da3441fea0ca21398c6bb4101804466ef62de834690c4",
+      secret: ogImageSecret,
     },
   },
 

@@ -88,7 +88,8 @@ El `Dockerfile` de la raíz **solo hace** `FROM ghcr.io/...` (pull). El build pe
 3. Si ves `Building docker image` + `pnpm build` + exit 137: todavía está usando el Dockerfile viejo multi-stage; redeployá con el `Dockerfile` thin.
 4. Package GHCR privado → en Coolify, Docker Registry: `ghcr.io` + PAT `read:packages`.
 5. Build arg `IMAGE_TAG` = `diputados-latest`, `senadores-latest` o `congreso-latest` (o `diputados-<sha>` puntual).
-6. Evitá race Git vs Actions: desactivá auto-deploy al push. Secrets GHA: `COOLIFY_API_TOKEN`, `COOLIFY_APP_UUID_DIPUTADOS`, `COOLIFY_APP_UUID_SENADORES`, `COOLIFY_APP_UUID_CONGRESO`.
+6. Evitá race Git vs Actions: desactivá auto-deploy al push. Secrets GHA: `COOLIFY_API_TOKEN`, `COOLIFY_APP_UUID_DIPUTADOS`, `COOLIFY_APP_UUID_SENADORES`, `COOLIFY_APP_UUID_CONGRESO`, `NUXT_OG_IMAGE_SECRET`.
+7. **`NUXT_OG_IMAGE_SECRET`** (firma de URLs `/_og/*`): el repo y la imagen GHCR son públicos, así que **nunca** se commitea ni se hornea. Build: GHA secret → BuildKit `--mount=type=secret,id=og_secret` (el prerender firma el HTML). Runtime: env de Coolify (runtime-only) en las 3 apps, **mismo valor**. `nuxt.config.ts` borra el secret del runtimeConfig horneado; `server/plugins/og-secret-guard.ts` aborta el arranque si falta (sin secret el módulo no verifica firmas). Rotar: actualizar GHA secret + las 3 envs Coolify y correr el workflow con `force_rebuild` (el secret mount no invalida la cache de capas).
 
 ```bash
 # Local (máquina con RAM) — una cámara

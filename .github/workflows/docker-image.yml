@@ -105,6 +105,9 @@ jobs:
           build-args: |
             NODE_MAX_OLD_SPACE_SIZE=6144
             NUXT_PUBLIC_DEFAULT_CHAMBER=${{ matrix.site }}
+          # OG signing secret → BuildKit secret mount (not a build-arg: public image).
+          secrets: |
+            og_secret=${{ secrets.NUXT_OG_IMAGE_SECRET }}
           # force_rebuild: no-cache evita reusar la capa `pnpm build` (SSG).
           # En push seguimos con cache GHA para builds rápidos de código.
           no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.force_rebuild }}

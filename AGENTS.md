@@ -40,7 +40,7 @@ Package manager: **pnpm**.
 | Senadores | `senadores.argentinadatos.com` | `senadores-latest` | `senadores` |
 | Congreso | `congreso.argentinadatos.com` | `congreso-latest` | `congreso` |
 
-**Opina (CSAT):** solo Diputados y Senadores (Congreso es landing). Trigger `manual`, cooldown 30d. Defaults en `nuxt.config.ts` por `DEFAULT_CHAMBER`; override Coolify con `NUXT_PUBLIC_OPINA_KEY`. Prompt tras 3+ paths / 30 días; footer “Dejanos tu opinión” → `Opina.show()`.
+**Opina (CSAT):** solo Diputados y Senadores (Congreso es landing). Trigger `manual`, cooldown 30d. Defaults en `nuxt.config.ts` por `DEFAULT_CHAMBER`; override Coolify con `NUXT_PUBLIC_OPINA_KEY`. Prompt tras 3+ paths / 30 días; footer “Dejanos tu opinión” → `Opina.show(undefined, { anchor: event })` (popover sobre el botón).
 
 | Sitio | `pk_…` |
 |-------|--------|

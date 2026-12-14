@@ -11,7 +11,8 @@ import {
   getSenadoresPorPartidos,
 } from "../../app/lib/senadores-data";
 import { layoutOgHemiciclo } from "../../app/lib/hemiciclo-layout";
-import { RECINTO_SEATS } from "../../app/lib/diputados-recinto-layout";
+import { RECINTO_SEATS as DIPUTADOS_RECINTO_SEATS } from "../../app/lib/diputados-recinto-layout";
+import { SENADORES_RECINTO_SEATS } from "../../app/lib/senadores-recinto-layout";
 import {
   matchMemberByPresidenteNombre,
   modePresidenteNombre,
@@ -147,7 +148,12 @@ async function loadSeatMembers(
     if (useRecinto(recinto)) return { members: recinto, president: null };
   }
   if (chamber === "senadores") {
-    return loadSenadoMembersWithPresident();
+    const load = await loadSenadoMembersWithPresident();
+    if (useRecinto(load.members)) {
+      // Misma idea que diputados: podio = banca 0; el que preside vacía su arco.
+      return load;
+    }
+    return load;
   }
   const rows = await getDiputadosPorBloques().then(
     ({ diputados, bloqueColores }) =>
@@ -193,14 +199,55 @@ async function loadSeatMembers(
 }
 
 /**
- * Senadores home: bancas por partido + presidente del Senado en el podio
- * (abajo-centro), igual que `SenadoresHome` / `HemicicloChart`.
+ * Senadores home: bancas oficiales del recinto (PDF 2026) + presidente en
+ * banca 0; si no hay suficientes `banca`, fallback agrupado por partido.
  */
 async function loadSenadoMembersWithPresident(): Promise<SeatLoad> {
   const [{ senadores, partidoColores }, presidencia] = await Promise.all([
     getSenadoresPorPartidos(),
     getPresidencia(),
   ]);
+
+  const color = (partido?: string | null) => {
+    const key = String(partido || "").trim() || "Sin grupo";
+    return partidoColores[key] || partidoColores[String(partido || "")] || "#6b7280";
+  };
+
+  const withBanca = senadores.filter(
+    (s) => s.banca != null && Number.isFinite(Number(s.banca)),
+  );
+  if (withBanca.length >= 20) {
+    let members: SeatMember[] = senadores.map((s) => ({
+      id: s.id,
+      photo: s.foto || "",
+      color: color(s.partido),
+      banca: s.banca ?? null,
+    }));
+
+    const nombre = String(presidencia?.nombre || "").trim();
+    if (!nombre) return { members, president: null };
+
+    const matched = matchMemberByPresidenteNombre(senadores, nombre);
+    const president: SeatMember = {
+      id: matched?.id || "__presidente__",
+      photo: String(presidencia?.foto || matched?.foto || "").trim(),
+      color: getVotoTipoConfig("presidente").color,
+      banca: 0,
+    };
+
+    if (matched?.id) {
+      members = members.map((m) =>
+        m.id === matched.id
+          ? { photo: "", color: VACANT_SEAT_COLOR, banca: m.banca }
+          : m,
+      );
+    }
+    // Podio oficial (banca 0) — el render recinto lo toma del mapa de bancas.
+    if (!members.some((m) => m.banca === 0)) {
+      members = [...members, president];
+    }
+    return { members, president: null };
+  }
 
   const rows = senadores.map((s) => ({
     id: s.id,
@@ -292,14 +339,17 @@ async function loadRecintoMembers(): Promise<SeatMember[]> {
 
 const VACANT_SEAT_COLOR = "#e5e7eb";
 
+type RecintoSeatCoord = { banca: number; x: number; y: number; r: number };
+
 /**
- * Real HCDN seat coordinates, fitted into `W×H`. Returns seats and the
- * member drawn on each (vacant seats → gray dot, no photo).
+ * Official seat coordinates (HCDN or Senado), fitted into `W×H`.
+ * Vacant seats → gray dot, no photo.
  */
 function recintoSeats(
   members: SeatMember[],
   W: number,
   H: number,
+  layoutSeats: readonly RecintoSeatCoord[] = DIPUTADOS_RECINTO_SEATS,
 ): { seats: PixelSeat[]; members: SeatMember[] } {
   const byBanca = new Map<number, SeatMember>();
   for (const m of members) {
@@ -310,7 +360,7 @@ function recintoSeats(
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const s of RECINTO_SEATS) {
+  for (const s of layoutSeats) {
     minX = Math.min(minX, s.x - s.r);
     minY = Math.min(minY, s.y - s.r);
     maxX = Math.max(maxX, s.x + s.r);
@@ -321,7 +371,7 @@ function recintoSeats(
   const offsetY = H - (maxY - minY) * k - minY * k;
   const seats: PixelSeat[] = [];
   const out: SeatMember[] = [];
-  for (const s of RECINTO_SEATS) {
+  for (const s of layoutSeats) {
     const m = byBanca.get(s.banca) || {
       photo: "",
       color: VACANT_SEAT_COLOR,
@@ -335,6 +385,17 @@ function recintoSeats(
     out.push(m);
   }
   return { seats, members: out };
+}
+
+/** Pick HCDN vs Senado geometry from the banca range present. */
+function recintoLayoutFor(members: SeatMember[]): readonly RecintoSeatCoord[] {
+  let max = 0;
+  for (const m of members) {
+    if (m.banca == null) continue;
+    const b = Number(m.banca);
+    if (Number.isFinite(b) && b > max) max = b;
+  }
+  return max <= 72 ? SENADORES_RECINTO_SEATS : DIPUTADOS_RECINTO_SEATS;
 }
 
 /** Enough seated members to trust the official layout (same as the site). */
@@ -474,7 +535,7 @@ async function renderComposite(
   const H = OG_HEMICICLO_PHOTOS_SIZE.height * DPR;
   let pixelSeats: PixelSeat[];
   if (!grid && useRecinto(members)) {
-    const placed = recintoSeats(members, W, H);
+    const placed = recintoSeats(members, W, H, recintoLayoutFor(members));
     pixelSeats = placed.seats;
     members = placed.members;
   } else if (grid && members.length <= GRID_MAX_MEMBERS) {
@@ -665,7 +726,15 @@ async function loadPoroteoSeatMembers(
     sortKey: s.nombreCompleto || s.nombre || "",
     photo: s.foto || "",
     color: getVotoTipoConfig(voteOf(votes, s.id)).color,
+    banca: s.banca ?? null,
   }));
+  if (useRecinto(rows)) {
+    return rows.map((r) => ({
+      photo: r.photo,
+      color: r.color,
+      banca: r.banca,
+    }));
+  }
   return sortPoliticalSeatRows(rows);
 }
 

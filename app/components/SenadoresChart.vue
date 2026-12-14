@@ -19,6 +19,12 @@ const partidosCount = computed(
   () => new Set(props.senadores.map((d) => d.partido)).size,
 );
 
+const useRecinto = computed(
+  () =>
+    props.senadores.filter((d) => d.banca != null && Number.isFinite(d.banca))
+      .length >= 20,
+);
+
 const groupColors = computed(() => ({
   ...props.partidoColores,
   presidente: getVotoTipoConfig("presidente").color,
@@ -34,13 +40,20 @@ const groupColors = computed(() => ({
     member-base-path="/senadores"
     :group-to="(key) => partidoPath(key)"
     :show-photos="showPhotos"
+    seat-layout="auto"
   >
     <template #header>
       <div>
         <h2 class="text-2xl font-bold text-center">El Senado hoy</h2>
         <p class="mt-1 text-center text-sm text-gray-600 dark:text-gray-400">
-          {{ senadores.length }} senadores agrupados en
-          {{ partidosCount }} partidos
+          <template v-if="useRecinto">
+            {{ senadores.length }} senadores en el recinto ·
+            {{ partidosCount }} partidos
+          </template>
+          <template v-else>
+            {{ senadores.length }} senadores agrupados en
+            {{ partidosCount }} partidos
+          </template>
         </p>
       </div>
     </template>

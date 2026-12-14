@@ -22,6 +22,7 @@ import {
 import { compareActasBySesionThenActa } from "../utils/actaFechaSesion";
 
 import { createSingleflight } from "./singleflight";
+import recintoAsignacion from "../data/senadores-recinto-asignacion.json";
 
 function slug(value: string) {
   return slugify(value || "", { lower: true, strict: true, trim: true });
@@ -125,6 +126,7 @@ const _personalById = new Map<
   string,
   Promise<import("./types").SenadorPersonalDetalle | null>
 >();
+const _recintoBancaById = createSingleflight<Record<string, number>>();
 
 function assertServerData() {
   if (import.meta.client) {
@@ -150,6 +152,7 @@ export function clearSenadoresDataCache() {
   _bloques.clear();
   _escala.clear();
   _personalById.clear();
+  _recintoBancaById.clear();
 }
 
 const _matchers = new WeakMap<
@@ -264,6 +267,49 @@ export async function getSenadoresRaw(): Promise<any[]> {
   });
 }
 
+/**
+ * Mapa id → banca desde `/v1/senado/recinto` (fallback: snapshot local del PDF 2026).
+ * También cierra salientes del snapshot (p. ej. Pagotto → López).
+ */
+async function getRecintoBancaById(): Promise<Record<string, number>> {
+  return _recintoBancaById.get(async () => {
+    const staticMap = (recintoAsignacion?.bancaById || {}) as Record<
+      string,
+      number
+    >;
+    try {
+      const origin = getApiOrigin();
+      const payload = await $fetch<{
+        asientos?: Array<{
+          senadorId?: string | null;
+          banca?: number;
+        }>;
+        bancaById?: Record<string, number>;
+      }>(`${origin}/v1/senado/recinto`);
+      if (payload?.bancaById && Object.keys(payload.bancaById).length) {
+        return { ...payload.bancaById };
+      }
+      const map: Record<string, number> = {};
+      for (const a of payload?.asientos || []) {
+        if (!a?.senadorId || a.banca == null) continue;
+        map[String(a.senadorId)] = Number(a.banca);
+      }
+      return Object.keys(map).length ? map : { ...staticMap };
+    } catch {
+      return { ...staticMap };
+    }
+  });
+}
+
+/** Ids que el snapshot de recinto marca como reemplazados (ya no ocupan banca). */
+function recintoSalienteIds(): Set<string> {
+  const out = new Set<string>();
+  for (const r of (recintoAsignacion as any)?.reemplazos || []) {
+    if (r?.salienteId) out.add(String(r.salienteId));
+  }
+  return out;
+}
+
 export async function getSenadores(): Promise<Senador[]> {
   return _senadores.get(async () => {
     const raw = await getSenadoresRaw();
@@ -274,14 +320,48 @@ export async function getSenadores(): Promise<Senador[]> {
       if (!byId.has(id)) byId.set(id, d);
     });
 
-    const conteo = await getViajesConteo12mBySenadorId();
+    // Snapshot local: miembros del PDF aún ausentes en la API (p. ej. 597).
+    for (const extra of (recintoAsignacion as any)?.suplementos || []) {
+      const id = String(extra?.id || "");
+      if (id && !byId.has(id)) byId.set(id, extra);
+    }
+
+    // Quienes el PDF marca como salientes dejan de figurar como vigentes.
+    const salientes = recintoSalienteIds();
+    for (const id of salientes) {
+      const row = byId.get(id);
+      if (!row) continue;
+      const fin = row.periodoReal?.fin;
+      if (!fin) {
+        byId.set(id, {
+          ...row,
+          periodoReal: {
+            ...(row.periodoReal || {}),
+            fin:
+              (recintoAsignacion as any)?.reemplazos?.find(
+                (r: any) => String(r?.salienteId) === id,
+              )?.desde || "2026-11-26",
+          },
+        });
+      }
+    }
+
+    const [conteo, bancaMap] = await Promise.all([
+      getViajesConteo12mBySenadorId(),
+      getRecintoBancaById(),
+    ]);
 
     return Array.from(byId.values())
       .sort((a, b) => String(a.id).localeCompare(String(b.id)))
       .map((row) => {
         const s = mapSenador(row);
+        const banca =
+          row.banca != null && Number.isFinite(Number(row.banca))
+            ? Number(row.banca)
+            : (bancaMap[s.id] ?? null);
         return {
           ...s,
+          banca,
           viajesUltimos12Meses: conteo[s.id] ?? 0,
         };
       });

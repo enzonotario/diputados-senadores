@@ -46,6 +46,7 @@ const { data: membersData, pending: pendingMembers } = useAsyncData(
       partido: m.partido,
       bloque: m.bloque,
       foto: m.foto,
+      banca: m.banca ?? null,
       periodoReal: m.periodoReal,
       periodoLegal: m.periodoLegal,
     }));

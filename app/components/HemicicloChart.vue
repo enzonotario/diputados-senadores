@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { bloquePath } from "@/utils/bloque";
 import { partidoPath } from "@/utils/partido";
-import { RECINTO_SEATS, RECINTO_VIEWBOX } from "@/lib/diputados-recinto-layout";
+import {
+  RECINTO_SEATS as DIPUTADOS_RECINTO_SEATS,
+  RECINTO_VIEWBOX as DIPUTADOS_RECINTO_VIEWBOX,
+} from "@/lib/diputados-recinto-layout";
+import {
+  SENADORES_RECINTO_SEATS,
+  SENADORES_RECINTO_VIEWBOX,
+} from "@/lib/senadores-recinto-layout";
 
 /** Miembro mínimo para hemiciclo (diputado o senador). */
 export type HemicicloMember = {
@@ -15,7 +22,7 @@ export type HemicicloMember = {
   bloque?: string | null;
   partido?: string;
   tipoVoto?: string;
-  /** Banca física HCDN (solo diputados con datos de recinto). */
+  /** Banca física del recinto (HCDN 0–256 o Senado 0–72). */
   banca?: number | null;
   /** Solo placeholders: grupo de asiento del miembro que dejó la banca. */
   vacantSeatGroup?: string;
@@ -161,6 +168,29 @@ const useRecintoLayout = computed(() => {
   ).length;
   if (withBanca < 20) return false;
   return props.seatLayout === "recinto" || props.seatLayout === "auto";
+});
+
+/** HCDN vs Senado: geometría distinta (257 vs 72 bancas). */
+const recintoSeats = computed(() => {
+  if (props.memberBasePath?.includes("senadores")) {
+    return SENADORES_RECINTO_SEATS;
+  }
+  return DIPUTADOS_RECINTO_SEATS;
+});
+
+const recintoViewBox = computed(() => {
+  if (props.memberBasePath?.includes("senadores")) {
+    return SENADORES_RECINTO_VIEWBOX;
+  }
+  return DIPUTADOS_RECINTO_VIEWBOX;
+});
+
+const recintoMaxBanca = computed(() => {
+  let max = 1;
+  for (const s of recintoSeats.value) {
+    if (s.banca > max) max = s.banca;
+  }
+  return max;
 });
 
 function groupKey(d: HemicicloMember): string {
@@ -316,9 +346,9 @@ const isDesktop = computed(() => {
 
 const geom = computed(() => {
   if (useRecintoLayout.value) {
-    const W = RECINTO_VIEWBOX.width;
-    const H = RECINTO_VIEWBOX.height;
-    const dotR = RECINTO_SEATS[1]?.r ?? 15.5;
+    const W = recintoViewBox.value.width;
+    const H = recintoViewBox.value.height;
+    const dotR = recintoSeats.value[1]?.r ?? 15.5;
     const cx = W / 2;
     const cy = H - 40;
     const angleMargin = (4 * Math.PI) / 180;
@@ -692,7 +722,8 @@ const puntos = computed<Punto[]>(() => {
       if (!prev || (!prev.bloque && m.bloque)) byBanca.set(b, m);
     }
     const out: Punto[] = [];
-    for (const seat of RECINTO_SEATS) {
+    const maxB = recintoMaxBanca.value;
+    for (const seat of recintoSeats.value) {
       let member = byBanca.get(seat.banca);
       // Banca 0 = podio: siempre quien preside (el presidente titular puede
       // figurar ausente en la lista de votos).
@@ -703,7 +734,7 @@ const puntos = computed<Punto[]>(() => {
         out.push({
           x: seat.x,
           y: seat.y,
-          p: seat.banca / 256,
+          p: seat.banca / maxB,
           member,
           banca: seat.banca,
         });
@@ -713,7 +744,7 @@ const puntos = computed<Punto[]>(() => {
       out.push({
         x: seat.x,
         y: seat.y,
-        p: seat.banca / 256,
+        p: seat.banca / maxB,
         banca: seat.banca,
         vacant: true,
         member: {

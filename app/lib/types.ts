@@ -10,6 +10,8 @@ export interface Senador {
   partido: string;
   /** Bloque parlamentario actual (oficial; distinto de partido/alianza). */
   bloque?: string | null;
+  /** Banca física en el recinto del Senado (1–72; 0 = podio). */
+  banca?: number | null;
   periodoLegal: {
     inicio: string;
     fin: string | null;

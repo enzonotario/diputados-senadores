@@ -82,6 +82,11 @@ const props = withDefaults(
      * `auto`: recinto si hay suficientes bancas (default).
      */
     seatLayout?: "grouped" | "recinto" | "auto";
+    /**
+     * Geometría del recinto. `auto`: senadores si max(banca)≤72 o el
+     * `memberBasePath` apunta a /senadores; si no, diputados.
+     */
+    recintoChamber?: "auto" | "diputados" | "senadores";
     /** En modo recinto, dibujar bancas vacías en gris. */
     showVacantSeats?: boolean;
   }>(),
@@ -101,6 +106,7 @@ const props = withDefaults(
     memberBasePath: "/senadores",
     president: null,
     seatLayout: "auto",
+    recintoChamber: "auto",
     showVacantSeats: true,
   },
 );
@@ -170,20 +176,41 @@ const useRecintoLayout = computed(() => {
   return props.seatLayout === "recinto" || props.seatLayout === "auto";
 });
 
-/** HCDN vs Senado: geometría distinta (257 vs 72 bancas). */
-const recintoSeats = computed(() => {
-  if (props.memberBasePath?.includes("senadores")) {
-    return SENADORES_RECINTO_SEATS;
+/** Mayor `banca` entre miembros (string o number). */
+const membersMaxBanca = computed(() => {
+  let max = 0;
+  for (const m of rawItems.value) {
+    if (m.banca == null) continue;
+    const b = Number(m.banca);
+    if (Number.isFinite(b) && b > max) max = b;
   }
-  return DIPUTADOS_RECINTO_SEATS;
+  return max;
 });
 
-const recintoViewBox = computed(() => {
-  if (props.memberBasePath?.includes("senadores")) {
-    return SENADORES_RECINTO_VIEWBOX;
-  }
-  return DIPUTADOS_RECINTO_VIEWBOX;
+/**
+ * HCDN (≤256) vs Senado (≤72). Prioriza `recintoChamber`, luego el rango de
+ * bancas ocupadas (más fiable que `memberBasePath` tras minify/hydration).
+ */
+const useSenadoresRecinto = computed(() => {
+  if (props.recintoChamber === "senadores") return true;
+  if (props.recintoChamber === "diputados") return false;
+  const max = membersMaxBanca.value;
+  if (max > 0 && max <= 72) return true;
+  if (max > 72) return false;
+  return Boolean(props.memberBasePath?.includes("senadores"));
 });
+
+const recintoSeats = computed(() =>
+  useSenadoresRecinto.value
+    ? SENADORES_RECINTO_SEATS
+    : DIPUTADOS_RECINTO_SEATS,
+);
+
+const recintoViewBox = computed(() =>
+  useSenadoresRecinto.value
+    ? SENADORES_RECINTO_VIEWBOX
+    : DIPUTADOS_RECINTO_VIEWBOX,
+);
 
 const recintoMaxBanca = computed(() => {
   let max = 1;

@@ -41,6 +41,7 @@ const useRecinto = computed(
     :group-to="(key) => bloquePath(key)"
     :show-photos="showPhotos"
     seat-layout="auto"
+    recinto-chamber="diputados"
   >
     <template #header>
       <div>

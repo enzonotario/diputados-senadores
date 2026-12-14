@@ -21,8 +21,9 @@ const partidosCount = computed(
 
 const useRecinto = computed(
   () =>
-    props.senadores.filter((d) => d.banca != null && Number.isFinite(d.banca))
-      .length >= 20,
+    props.senadores.filter(
+      (d) => d.banca != null && Number.isFinite(Number(d.banca)),
+    ).length >= 20,
 );
 
 const groupColors = computed(() => ({
@@ -41,6 +42,7 @@ const groupColors = computed(() => ({
     :group-to="(key) => partidoPath(key)"
     :show-photos="showPhotos"
     seat-layout="auto"
+    recinto-chamber="senadores"
   >
     <template #header>
       <div>

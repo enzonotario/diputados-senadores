@@ -1155,6 +1155,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
                 :group-label="groupLabel"
                 :member-base-path="memberBasePath"
                 seat-layout="auto"
+                :recinto-chamber="chamberId"
                 editable
                 :clickable="false"
                 :tint-photos="exportDesign.showVoteTint"
@@ -1515,6 +1516,7 @@ const sidebarNavItems = computed<NavigationMenuItem[]>(() => verComoNavItems());
                         :group-label="groupLabel"
                         :member-base-path="memberBasePath"
                         seat-layout="auto"
+                        :recinto-chamber="chamberId"
                         editable
                         :clickable="false"
                         :show-photos="false"

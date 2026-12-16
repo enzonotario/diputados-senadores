@@ -3,10 +3,9 @@ name: Docker image (Coolify)
 # Build en GitHub (≈7 GB RAM). Coolify solo hace pull — evita OOM en el VPS.
 # Matrix: una imagen por sitio (hybrid SSG con DEFAULT_CHAMBER).
 #
-# Datos de la API no viven en el repo → la cache de Docker puede saltarse
-# `pnpm build` (SSG viejo). Para regenerar páginas: Actions → Run workflow →
-# marcar "force_rebuild". Opcional: "site" para buildear solo diputados,
-# senadores o congreso (default: los tres).
+# Datos de la API no viven en el repo: `pnpm build` queda en una capa que el
+# código no invalida. El build siempre corre sin cache. Opcional: "site" para
+# buildear solo diputados, senadores o congreso (default: los tres).
 on:
   push:
     branches:
@@ -23,10 +22,6 @@ on:
           - senadores
           - congreso
         default: all
-      force_rebuild:
-        description: "Ignorar cache Docker y re-correr pnpm build (SSG con datos frescos de la API)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -108,11 +103,9 @@ jobs:
           # OG signing secret → BuildKit secret mount (not a build-arg: public image).
           secrets: |
             og_secret=${{ secrets.NUXT_OG_IMAGE_SECRET }}
-          # force_rebuild: no-cache evita reusar la capa `pnpm build` (SSG).
-          # En push seguimos con cache GHA para builds rápidos de código.
-          no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.force_rebuild }}
-          cache-from: type=gha,scope=site-${{ matrix.site }}
-          cache-to: type=gha,mode=max,scope=site-${{ matrix.site }}
+          # La capa de pnpm build no ve cambios de la API. Sin no-cache el sitio
+          # queda con el SSG anterior.
+          no-cache: true
 
   deploy-coolify:
     needs: [prepare, build-push]
@@ -127,8 +120,8 @@ jobs:
           UUID_SENADORES: ${{ secrets.COOLIFY_APP_UUID_SENADORES }}
           UUID_CONGRESO: ${{ secrets.COOLIFY_APP_UUID_CONGRESO }}
           SITE_FILTER: ${{ github.event_name == 'workflow_dispatch' && inputs.site || 'all' }}
-          # Tras rebuild forzado, forzar redeploy aunque el tag (*-latest) sea el mismo.
-          COOLIFY_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_rebuild && 'true' || 'false' }}
+          # El tag (*-latest) no cambia de nombre. Sin force Coolify no vuelve a pullear.
+          COOLIFY_FORCE: 'true'
         run: |
           if [ -z "$COOLIFY_API_TOKEN" ]; then
             echo "COOLIFY_API_TOKEN no configurado; skip"

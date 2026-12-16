@@ -25,8 +25,8 @@ ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}
 # real (cp -aL sigue symlinks de pnpm) dentro de .output.
 # OG signing secret: BuildKit secret mount (id=og_secret), never ARG/ENV — the
 # image is public and ARGs show up in `docker history`. Runtime value comes from
-# the Coolify env NUXT_OG_IMAGE_SECRET (must match). Secret changes do NOT bust
-# the layer cache: after rotating, run the workflow with force_rebuild.
+# the Coolify env NUXT_OG_IMAGE_SECRET (must match). The GitHub workflow always
+# builds with no-cache, so a workflow run picks up a rotated secret.
 RUN --mount=type=secret,id=og_secret,env=NUXT_OG_IMAGE_SECRET,required=true \
   pnpm build \
   && mkdir -p .output/server/node_modules/@takumi-rs \
